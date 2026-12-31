@@ -13,7 +13,7 @@ export const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)'
 
 /* ---------- Preloader curtain ----------
    Waits for the page (images, fonts — at most 4s, at least a beat so it reads), then the brand
-   name lifts away and the curtain rises, its hem curving up like heavy fabric. `curtainOpen`
+   name lifts away and the curtain rises, its hem straight. `curtainOpen`
    resolves as the curtain starts to move, so page intros can play while it rises. */
 const MAX_WAIT = 4000;
 const MIN_SHOW = 700;
@@ -40,8 +40,7 @@ export const curtainOpen = new Promise((resolve) => {
         const panel = $('.curtain__panel', curtain);
         gsap.timeline({ onComplete: done })
             .to('.curtain__brand', { autoAlpha: 0, y: -40, duration: 0.6, ease: 'power2.in' })
-            // the hem swags up in the middle first, then the whole curtain rises off the top
-            .to(panel, { borderBottomLeftRadius: '50% 12vh', borderBottomRightRadius: '50% 12vh', duration: 0.5, ease: 'power2.in' }, 0.3)
+            // the whole curtain rises off the top, its hem straight
             .to(panel, { yPercent: -108, duration: 1.3, ease: 'power3.inOut' }, 0.4);
     });
 });

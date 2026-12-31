@@ -755,13 +755,16 @@
             </li>
           </ul>
 
-          <button class="btn-add look__all" type="button" data-look-all>
-            <span>Into the bag</span><span data-look-total>$248</span>
-          </button>
-          <p class="stage__msg" role="status" aria-live="polite" data-look-msg></p>
         </div>
 
-        <div class="look__bagzone">
+        <!-- the whole look: the paper bag the pieces drop into, and one button for all three -->
+        <aside class="look__bagzone" aria-label="The whole look">
+          <div class="look__summary-head">
+            <p class="eyebrow mb-0">The whole look</p>
+            <p class="look__summary-count mb-0">3 pieces</p>
+          </div>
+          <div class="look__drop">
+          <p class="look__drop-hint mb-0">Pick a size and add a piece: it drops in here</p>
           <div class="shopper" data-shopper aria-hidden="true">
             <svg class="shopper__back" viewBox="0 0 200 240">
               <path d="M66 74 V54 A34 34 0 0 1 134 54 V74" fill="none" stroke="var(--c-accent-hover)" stroke-width="7" stroke-linecap="round"/>
@@ -776,7 +779,12 @@
             </svg>
             <span class="shopper__count" data-shopper-count>0</span>
           </div>
-        </div>
+          </div>
+          <button class="btn-add look__all" type="button" data-look-all>
+            <span>Into the bag</span><span data-look-total>$248</span>
+          </button>
+          <p class="stage__msg" role="status" aria-live="polite" data-look-msg></p>
+        </aside>
       </div>
     </section>
     <!-- SHOP: every piece as a product card; a card opens the same detail view as the rail -->
@@ -1637,6 +1645,7 @@
         function showBag(show, animate = true) {
             if (show === bagShown) return;
             bagShown = show;
+            look.classList.toggle('has-bag', show);   // swaps the empty drop hint for the bag
             if (!animate || reduceMotion) {
                 gsap.set(shopper, { autoAlpha: show ? 1 : 0 });
             } else if (show) {
