@@ -1,0 +1,2002 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- PRELOADER: marks the page as loading so the curtain shows; core.js opens it -->
+  <script>document.documentElement.classList.add('js', 'is-loading');</script>
+  <title>EMCAN — Pick it off the rail</title>
+  <meta name="description" content="Demo clothing store: drag the rail, pick a piece, drop it in the bag.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <!-- Arabic: set <html lang="ar" dir="rtl"> and swap this for bootstrap.rtl.min.css (same version) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <!-- THEME: the three brand colours; the whole palette is mixed from them (see assets/css/style.css).
+       TODO(backend): print these three values from the dashboard settings. -->
+  <style id="theme">
+    :root {
+      --brand-1: #ff5a3c; /* action: buttons, badges, ticker */
+      --brand-2: #ffcf4a; /* sunny: rail wall, warm backgrounds */
+      --brand-3: #7b61ff; /* cool: lookbook, text tint, details */
+    }
+  </style>
+</head>
+<body data-page="home">
+  <!-- PRELOADER: a curtain that draws open once the page has loaded (core.js → openCurtain) -->
+  <div class="curtain" aria-hidden="true">
+    <div class="curtain__panel"></div>
+    <p class="curtain__brand">EMCAN</p>
+  </div>
+
+  <!-- SVG sprite: hanger + garments. Garments fill with currentColor, so each piece sets its colour via --tone. -->
+  <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#000" stop-opacity=".24"/>
+        <stop offset=".22" stop-color="#fff" stop-opacity=".12"/>
+        <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="1" stop-color="#000" stop-opacity=".26"/>
+      </linearGradient>
+      <linearGradient id="fall" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".08"/>
+        <stop offset="1" stop-color="#000" stop-opacity=".2"/>
+      </linearGradient>
+      <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#e0b07a"/>
+        <stop offset=".45" stop-color="#b9824c"/>
+        <stop offset="1" stop-color="#76482a"/>
+      </linearGradient>
+      <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#5e3f24"/>
+        <stop offset=".45" stop-color="#d1a26a"/>
+        <stop offset="1" stop-color="#6e4a2b"/>
+      </linearGradient>
+      <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#5a6366"/>
+        <stop offset=".4" stop-color="#eef2f3"/>
+        <stop offset=".65" stop-color="#9aa3a7"/>
+        <stop offset="1" stop-color="#4f585b"/>
+      </linearGradient>
+
+      <path id="p-tee" d="M72 22 Q100 40 128 22 L166 34 L198 84 L168 100 L156 84 L156 230 Q100 238 44 230 L44 84 L32 100 L2 84 L34 34 Z"/>
+      <path id="p-shirt" d="M74 20 L100 44 L126 20 L166 32 Q176 40 178 60 L194 216 L170 220 L158 104 L158 234 L42 234 L42 104 L30 220 L6 216 L22 60 Q24 40 34 32 Z"/>
+      <path id="p-jacket" d="M72 18 L100 60 L128 18 L170 30 Q182 38 184 62 L198 218 L172 222 L160 108 L162 236 L38 236 L40 108 L28 222 L2 218 L16 62 Q18 38 30 30 Z"/>
+      <path id="p-sweater" d="M72 22 Q100 40 128 22 L166 34 Q176 42 178 62 L194 214 L170 218 L158 104 L158 232 L42 232 L42 104 L30 218 L6 214 L22 62 Q24 42 34 34 Z"/>
+      <path id="p-hoodie" d="M70 26 Q100 44 130 26 L168 38 Q180 46 182 66 L196 214 L172 218 L160 106 L160 214 Q160 230 150 232 L50 232 Q40 230 40 214 L40 106 L28 218 L4 214 L18 66 Q20 46 32 38 Z"/>
+      <path id="p-hood" d="M64 32 Q66 4 100 4 Q134 4 136 32 Q118 52 100 52 Q82 52 64 32 Z"/>
+      <path id="p-pants" d="M46 40 L154 40 L166 236 L114 236 L100 98 L86 236 L34 236 Z"/>
+      <path id="p-hanger-wood" d="M100 38 C78 40 42 52 12 61 Q3 64 5 68 Q7 72 16 71 C46 64 80 54 100 52 C120 54 154 64 184 71 Q193 72 195 68 Q197 64 188 61 C158 52 122 40 100 38 Z"/>
+      <path id="p-hood-back" d="M60 28 Q60 6 100 6 Q140 6 140 28 L132 92 Q100 110 68 92 Z"/>
+      <!-- inside of the back neck, seen through the front neckline; hides the hanger's stem -->
+      <path id="p-neck" d="M70 22 Q100 10 130 22 L100 50 Z"/>
+      <path id="p-neck-deep" d="M70 20 Q100 10 130 20 L100 64 Z"/>
+    </defs>
+
+    <!-- Hook: a short brass "?" that rests on the rail. It is all you see while a piece hangs on it. -->
+    <symbol id="hook" viewBox="0 0 200 96">
+      <path d="M100 42 V24 A11 11 0 1 1 111 13" fill="none" stroke="url(#brass)" stroke-width="2.6" stroke-linecap="round"/>
+    </symbol>
+    <!-- Empty hangers: the full wooden hanger (chrome hook, collar, grain), shown once the piece is taken -->
+    <symbol id="hanger-body" viewBox="0 0 200 96">
+      <path d="M100 40 V26 A12 12 0 1 1 112 14" fill="none" stroke="url(#chrome)" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M100.6 27 V38 M101 19 A6 6 0 0 1 106 10" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>
+      <rect x="96.5" y="34" width="7" height="8" rx="1.6" fill="url(#chrome)"/>
+      <use href="#p-hanger-wood" fill="url(#wood)"/>
+      <use href="#hanger-grain"/>
+    </symbol>
+    <symbol id="hanger-clip-body" viewBox="0 0 200 96">
+      <path d="M62 62 V70 M138 62 V70" stroke="url(#chrome)" stroke-width="2"/>
+      <path d="M58 68 H66 V84 H58 Z M134 68 H142 V84 H134 Z" fill="#6b7478"/>
+      <path d="M100 40 V26 A12 12 0 1 1 112 14" fill="none" stroke="url(#chrome)" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M100.6 27 V38 M101 19 A6 6 0 0 1 106 10" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>
+      <rect x="96.5" y="34" width="7" height="8" rx="1.6" fill="url(#chrome)"/>
+      <use href="#p-hanger-wood" fill="url(#wood)"/>
+      <use href="#hanger-grain"/>
+    </symbol>
+    <g id="hanger-grain" fill="none" stroke-linecap="round">
+      <path d="M98 40.5 C78 43 46 54 16 62.5 M102 40.5 C122 43 154 54 184 62.5" stroke="#fff" stroke-opacity=".38" stroke-width="1.1"/>
+      <path d="M92 45 C72 48 46 56 24 63 M108 45 C128 48 154 56 176 63" stroke="#5a3519" stroke-opacity=".22" stroke-width=".8"/>
+      <path d="M86 49 C68 52 48 58 32 64 M114 49 C132 52 152 58 168 64" stroke="#5a3519" stroke-opacity=".16" stroke-width=".7"/>
+      <path d="M16 70 C46 63 80 53.5 100 51.5 C120 53.5 154 63 184 70" stroke="#3d2412" stroke-opacity=".35" stroke-width="1"/>
+      <path d="M30 57.5 l2 3.5 M170 57.5 l-2 3.5" stroke="#3d2412" stroke-opacity=".45" stroke-width="1.4"/>
+    </g>    <symbol id="g-tee" viewBox="0 0 200 240">      <use href="#p-neck" fill="currentColor"/><use href="#p-neck" fill="#000" fill-opacity=".3"/>
+      <use href="#p-tee" fill="currentColor"/><use href="#p-tee" fill="url(#shade)"/><use href="#p-tee" fill="url(#fall)"/>
+      <g fill="none" stroke="#000" stroke-opacity=".22" stroke-width="2.5" stroke-linecap="round">
+        <path d="M72 22 Q100 46 128 22"/><path d="M44 84 L44 100"/><path d="M156 84 L156 100"/>
+      </g>
+    </symbol>
+
+    <symbol id="g-shirt" viewBox="0 0 200 240">
+      <use href="#p-neck" fill="currentColor"/><use href="#p-neck" fill="#000" fill-opacity=".3"/>
+      <use href="#p-shirt" fill="currentColor"/><use href="#p-shirt" fill="url(#shade)"/><use href="#p-shirt" fill="url(#fall)"/>
+      <path d="M74 20 L100 44 L88 54 L70 28 Z M126 20 L100 44 L112 54 L130 28 Z" fill="currentColor" stroke="#000" stroke-opacity=".22" stroke-width="2" stroke-linejoin="round"/>
+      <g fill="none" stroke="#000" stroke-opacity=".22" stroke-width="2" stroke-linecap="round">
+        <path d="M100 44 V234"/><path d="M112 72 H136 V96 H112 Z"/><path d="M8 200 L31 204"/><path d="M192 200 L169 204"/>
+      </g>
+      <g fill="#000" fill-opacity=".28">
+        <circle cx="104" cy="70" r="2.6"/><circle cx="104" cy="102" r="2.6"/><circle cx="104" cy="134" r="2.6"/><circle cx="104" cy="166" r="2.6"/><circle cx="104" cy="198" r="2.6"/>
+      </g>
+    </symbol>
+
+    <symbol id="g-jacket" viewBox="0 0 200 240">
+      <use href="#p-neck-deep" fill="currentColor"/><use href="#p-neck-deep" fill="#000" fill-opacity=".3"/>
+      <use href="#p-jacket" fill="currentColor"/><use href="#p-jacket" fill="url(#shade)"/><use href="#p-jacket" fill="url(#fall)"/>
+      <path d="M72 18 L100 60 L94 112 L76 62 L68 30 Z M128 18 L100 60 L106 112 L124 62 L132 30 Z" fill="#000" fill-opacity=".1" stroke="#000" stroke-opacity=".24" stroke-width="2" stroke-linejoin="round"/>
+      <g fill="none" stroke="#000" stroke-opacity=".24" stroke-width="2" stroke-linecap="round">
+        <path d="M100 112 V236"/><path d="M54 172 H86"/><path d="M114 172 H146"/><path d="M120 100 H144"/><path d="M4 204 L29 208"/><path d="M196 204 L171 208"/>
+      </g>
+      <g fill="#000" fill-opacity=".3"><circle cx="106" cy="140" r="3.4"/><circle cx="106" cy="176" r="3.4"/></g>
+    </symbol>
+
+    <symbol id="g-sweater" viewBox="0 0 200 240">
+      <use href="#p-neck" fill="currentColor"/><use href="#p-neck" fill="#000" fill-opacity=".3"/>
+      <use href="#p-sweater" fill="currentColor"/><use href="#p-sweater" fill="url(#shade)"/><use href="#p-sweater" fill="url(#fall)"/>
+      <g fill="none" stroke="#000" stroke-opacity=".2" stroke-width="2" stroke-linecap="round">
+        <path d="M72 22 Q100 46 128 22"/><path d="M72 28 Q100 52 128 28"/>
+        <path d="M42 218 H158"/><path d="M42 224 H158"/>
+        <path d="M8 198 L31 202"/><path d="M192 198 L169 202"/>
+      </g>
+    </symbol>
+
+    <symbol id="g-hoodie" viewBox="0 0 200 240">
+      <use href="#p-hood" fill="currentColor"/><use href="#p-hood" fill="#000" fill-opacity=".18"/>
+      <use href="#p-hoodie" fill="currentColor"/><use href="#p-hoodie" fill="url(#shade)"/><use href="#p-hoodie" fill="url(#fall)"/>
+      <g fill="none" stroke="#000" stroke-opacity=".22" stroke-width="2" stroke-linecap="round">
+        <path d="M70 26 Q100 50 130 26"/><path d="M64 150 H136 L148 200 H52 Z"/><path d="M6 198 L29 202"/><path d="M194 198 L171 202"/>
+      </g>
+      <g fill="none" stroke="#f3efe8" stroke-width="2.5" stroke-linecap="round"><path d="M92 42 V84"/><path d="M108 42 V84"/></g>
+    </symbol>
+
+    <symbol id="g-pants" viewBox="0 0 200 240">
+      <g transform="translate(0 -26)">
+      <use href="#p-pants" fill="currentColor"/><use href="#p-pants" fill="url(#shade)"/><use href="#p-pants" fill="url(#fall)"/>
+      <path d="M46 40 H154 L155 54 H45 Z" fill="#000" fill-opacity=".16"/>
+      <g fill="none" stroke="#000" stroke-opacity=".22" stroke-width="2" stroke-linecap="round">
+        <path d="M100 54 V98"/><path d="M68 62 L60 234"/><path d="M132 62 L140 234"/>
+      </g>
+      </g>
+    </symbol>
+
+    <!-- Back views (same silhouettes, back details) — shown when a piece is turned around -->
+
+    <symbol id="g-tee-back" viewBox="0 0 200 240">
+      <use href="#p-neck" fill="currentColor"/><use href="#p-neck" fill="#000" fill-opacity=".3"/>
+      <use href="#p-tee" fill="currentColor"/><use href="#p-tee" fill="url(#shade)"/><use href="#p-tee" fill="url(#fall)"/>
+      <g fill="none" stroke="#000" stroke-opacity=".22" stroke-width="2.5" stroke-linecap="round">
+        <path d="M74 22 Q100 32 126 22"/><path d="M44 84 L44 100"/><path d="M156 84 L156 100"/>
+      </g>
+    </symbol>
+
+    <symbol id="g-shirt-back" viewBox="0 0 200 240">
+      <use href="#p-neck" fill="currentColor"/><use href="#p-neck" fill="#000" fill-opacity=".3"/>
+      <use href="#p-shirt" fill="currentColor"/><use href="#p-shirt" fill="url(#shade)"/><use href="#p-shirt" fill="url(#fall)"/>
+      <path d="M74 20 Q100 30 126 20 L127 28 Q100 38 73 28 Z" fill="currentColor" stroke="#000" stroke-opacity=".22" stroke-width="2" stroke-linejoin="round"/>
+      <g fill="none" stroke="#000" stroke-opacity=".22" stroke-width="2" stroke-linecap="round">
+        <path d="M26 54 Q100 66 174 54"/><path d="M94 62 L100 80 L106 62"/><path d="M8 200 L31 204"/><path d="M192 200 L169 204"/>
+      </g>
+    </symbol>
+
+    <symbol id="g-jacket-back" viewBox="0 0 200 240">
+      <use href="#p-neck-deep" fill="currentColor"/><use href="#p-neck-deep" fill="#000" fill-opacity=".3"/>
+      <use href="#p-jacket" fill="currentColor"/><use href="#p-jacket" fill="url(#shade)"/><use href="#p-jacket" fill="url(#fall)"/>
+      <path d="M72 18 Q100 30 128 18 L129 30 Q100 42 71 30 Z" fill="currentColor" stroke="#000" stroke-opacity=".24" stroke-width="2" stroke-linejoin="round"/>
+      <g fill="none" stroke="#000" stroke-opacity=".24" stroke-width="2" stroke-linecap="round">
+        <path d="M100 40 V182"/><path d="M100 182 V236"/><path d="M100 182 L108 236"/><path d="M4 204 L29 208"/><path d="M196 204 L171 208"/>
+      </g>
+    </symbol>
+
+    <symbol id="g-sweater-back" viewBox="0 0 200 240">
+      <use href="#p-neck" fill="currentColor"/><use href="#p-neck" fill="#000" fill-opacity=".3"/>
+      <use href="#p-sweater" fill="currentColor"/><use href="#p-sweater" fill="url(#shade)"/><use href="#p-sweater" fill="url(#fall)"/>
+      <g fill="none" stroke="#000" stroke-opacity=".2" stroke-width="2" stroke-linecap="round">
+        <path d="M74 22 Q100 32 126 22"/><path d="M74 28 Q100 38 126 28"/>
+        <path d="M42 218 H158"/><path d="M42 224 H158"/>
+        <path d="M8 198 L31 202"/><path d="M192 198 L169 202"/>
+      </g>
+    </symbol>
+
+    <symbol id="g-hoodie-back" viewBox="0 0 200 240">
+      <use href="#p-hoodie" fill="currentColor"/><use href="#p-hoodie" fill="url(#shade)"/><use href="#p-hoodie" fill="url(#fall)"/>
+      <use href="#p-hood-back" fill="currentColor"/><use href="#p-hood-back" fill="url(#shade)"/>
+      <g fill="none" stroke="#000" stroke-opacity=".22" stroke-width="2" stroke-linecap="round">
+        <path d="M100 8 V102"/><path d="M60 28 Q62 70 70 92"/><path d="M140 28 Q138 70 130 92"/>
+        <path d="M6 198 L29 202"/><path d="M194 198 L171 202"/>
+      </g>
+    </symbol>
+
+    <symbol id="g-pants-back" viewBox="0 0 200 240">
+      <g transform="translate(0 -26)">
+      <use href="#p-pants" fill="currentColor"/><use href="#p-pants" fill="url(#shade)"/><use href="#p-pants" fill="url(#fall)"/>
+      <path d="M46 40 H154 L155 54 H45 Z" fill="#000" fill-opacity=".16"/>
+      <g fill="none" stroke="#000" stroke-opacity=".22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M100 54 V96"/><path d="M60 72 H88 V94 L74 98 L60 94 Z"/><path d="M112 72 H140 V94 L126 98 L112 94 Z"/>
+        <path d="M68 62 L60 234"/><path d="M132 62 L140 234"/>
+      </g>
+      </g>
+    </symbol>
+
+    <symbol id="i-arrow" viewBox="0 0 24 24">
+      <path d="M4 12 H20 M14 6 L20 12 L14 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.3s-7.4-4.5-9.2-9.2C1.5 7.6 3.7 4 7.3 4c2 0 3.6 1.1 4.7 2.8C13.1 5.1 14.7 4 16.7 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.7-9.2 9.2-9.2 9.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24">
+      <path d="M5 8 H19 L18 21 H6 Z M9 8 V6 A3 3 0 0 1 15 6 V8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
+  <!-- NAVBAR — TODO(PHP): the same on every page; move to a shared include -->
+  <div id="navBar">
+  <header class="topbar topbar--float">
+    <nav class="navbar navbar-expand-lg p-0" aria-label="Main">
+      <div class="topbar__inner d-flex align-items-center w-100">
+        <button class="topbar__icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#siteMenu" aria-controls="siteMenu" aria-label="Open menu"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+        <a class="brand" href="index.html">EMCAN</a>
+
+        <div class="offcanvas offcanvas-start topbar__menu" tabindex="-1" id="siteMenu" aria-labelledby="siteMenuLabel">
+          <div class="offcanvas-header">
+            <a class="brand" id="siteMenuLabel" href="index.html">EMCAN</a>
+            <button class="drawer__round ms-auto" type="button" data-bs-dismiss="offcanvas" aria-label="Close menu"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="offcanvas-body">
+            <p class="topbar__menu-label d-lg-none">Menu</p>
+            <ul class="navbar-nav topbar__links">
+              <li class="nav-item"><a class="nav-link active" aria-current="page" href="index.html" data-nav="home"><span class="topbar__num d-lg-none" aria-hidden="true">01</span>Home</a></li>
+              <li class="nav-item"><a class="nav-link" href="index.html#shop" data-nav="shop"><span class="topbar__num d-lg-none" aria-hidden="true">02</span>Shop</a></li>
+              <li class="nav-item"><button class="nav-link" type="button" data-bs-toggle="offcanvas" data-bs-target="#orders" aria-controls="orders"><span class="topbar__num d-lg-none" aria-hidden="true">03</span>Orders</button></li>
+              <li class="nav-item d-lg-none"><a class="nav-link" href="saved.html" data-nav="saved"><span class="topbar__num" aria-hidden="true">04</span>Saved</a></li>
+            </ul>
+            <div class="topbar__menu-foot d-lg-none">
+              <button class="btn-block" type="button" data-bs-toggle="offcanvas" data-bs-target="#bag" aria-controls="bag"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg> Your bag <span class="topbar__menu-count" data-bag-count hidden>0</span></button>
+              <!-- TODO(backend): social profile URLs -->
+              <ul class="topbar__menu-social list-unstyled d-flex gap-2 mb-0">
+                <li><a href="#" aria-label="Instagram"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".5"/></svg></a></li>
+                <li><a href="#" aria-label="TikTok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5M14 4c.4 2.6 2.2 4.3 5 4.5"/></svg></a></li>
+                <li><a href="#" aria-label="Pinterest"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m10.6 20.3 1.9-8.1M10.3 14.5c-1.5-.6-2.3-2-2-3.6.4-2.4 2.5-3.9 4.9-3.7 2.3.2 3.8 1.9 3.6 4.3-.3 2.4-1.8 4-3.6 3.7-1-.2-1.5-1-1.3-1.9"/></svg></a></li>
+                <li><a href="#" aria-label="X"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 4h4L19.5 20h-4zM19.5 4l-6.4 7M4.5 20l6.4-7"/></svg></a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar__actions d-flex align-items-center ms-auto">
+          <button class="topbar__icon" type="button" data-bs-toggle="collapse" data-bs-target="#siteSearch" aria-expanded="false" aria-controls="siteSearch" aria-label="Search"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+          <a class="topbar__action" href="saved.html" data-nav="saved" aria-label="Saved pieces"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.3s-7.4-4.5-9.2-9.2C1.5 7.6 3.7 4 7.3 4c2 0 3.6 1.1 4.7 2.8C13.1 5.1 14.7 4 16.7 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.7-9.2 9.2-9.2 9.2z"/></svg><span class="d-none d-md-inline">Saved</span></a>
+          <button class="topbar__action bag-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#bag" aria-controls="bag" aria-label="Open bag, 0 items" data-bag-open>
+            <span class="bag-toggle__wrap"><svg class="icon bag-toggle__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><span class="bag-toggle__count" data-bag-count hidden>0</span></span><span class="d-none d-md-inline">Bag</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="collapse topbar__search" id="siteSearch">
+      <form class="topbar__search-form d-flex align-items-center" action="index.html#shop" role="search" data-search>
+        <svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+        <label class="visually-hidden" for="siteSearchInput">Search pieces</label>
+        <input class="topbar__search-input" id="siteSearchInput" name="q" type="search" placeholder="Search pieces or colours" autocomplete="off">
+        <button class="topbar__icon" type="button" data-bs-toggle="collapse" data-bs-target="#siteSearch" aria-label="Close search"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </form>
+    </div>
+  </header>
+  </div>
+
+  <main id="top">
+    <!-- LOOKBOOK: Bootstrap carousel, one look per slide; thumbnails open the piece, + adds it to the bag -->
+    <section class="lookbook" aria-label="The lookbook">
+      <div id="lookbook" class="carousel slide carousel-fade container-fluid px-0" data-bs-interval="false" data-bs-touch="true" aria-roledescription="carousel">
+        <div class="carousel-inner">
+        <div class="carousel-item active" role="group" aria-roledescription="slide" aria-label="1 of 3: Easy denim">
+          <div class="row">
+            <div class="col-lg-5 d-flex flex-column justify-content-between gap-5 lb-col">
+              <div class="lb-text">
+                <p class="lb-eyebrow d-flex align-items-center gap-3 mb-3">The lookbook <span class="lb-eyebrow__line" aria-hidden="true"></span> 01 / 03</p>
+                <h2 class="lb-title mb-4"><span class="line d-block overflow-hidden"><span class="d-block">Easy</span></span><span class="line d-block overflow-hidden"><em class="d-block">denim</em></span></h2>
+                <button class="btn btn-dark lb-shop d-inline-flex align-items-center gap-2" type="button" data-lb-shop="wide-jean">Shop look
+                  <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+              <ul class="lb-thumbs list-unstyled d-flex gap-3 m-0" aria-label="Pieces in this look">
+                <li class="lb-thumb position-relative" data-id="wide-jean">
+                  <button class="lb-thumb__open d-block w-100 p-0 border-0" type="button" data-lb-open="wide-jean" aria-label="View Wide Jean, $90">
+                    <img class="d-block w-100" src="assets/imgs/wide-jean-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+                  </button>
+                  <span class="lb-thumb__count position-absolute top-0 start-0 m-2 badge rounded-pill" data-lb-count hidden>0</span>
+                  <button class="lb-thumb__add position-absolute rounded-circle border-0" type="button" data-lb-add aria-expanded="false" aria-label="Add Wide Jean to bag">
+                    <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                  <div class="lb-sizes position-absolute start-0 end-0 d-flex flex-wrap justify-content-center gap-1 p-1 rounded-3" role="group" aria-label="Size for Wide Jean" hidden>
+                    <button class="lb-size btn btn-sm" type="button" value="S">S</button>
+                    <button class="lb-size btn btn-sm" type="button" value="M">M</button>
+                    <button class="lb-size btn btn-sm" type="button" value="L">L</button>
+                    <button class="lb-size btn btn-sm" type="button" value="XL">XL</button>
+                  </div>
+                  <p class="lb-thumb__name text-center mt-2 mb-0">Wide Jean</p>
+                </li>
+                <li class="lb-thumb position-relative" data-id="cropped-denim">
+                  <button class="lb-thumb__open d-block w-100 p-0 border-0" type="button" data-lb-open="cropped-denim" aria-label="View Cropped Denim Jacket, $120">
+                    <img class="d-block w-100" src="assets/imgs/cropped-denim-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+                  </button>
+                  <span class="lb-thumb__count position-absolute top-0 start-0 m-2 badge rounded-pill" data-lb-count hidden>0</span>
+                  <button class="lb-thumb__add position-absolute rounded-circle border-0" type="button" data-lb-add aria-expanded="false" aria-label="Add Cropped Denim Jacket to bag">
+                    <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                  <div class="lb-sizes position-absolute start-0 end-0 d-flex flex-wrap justify-content-center gap-1 p-1 rounded-3" role="group" aria-label="Size for Cropped Denim Jacket" hidden>
+                    <button class="lb-size btn btn-sm" type="button" value="XS">XS</button>
+                    <button class="lb-size btn btn-sm" type="button" value="S">S</button>
+                    <button class="lb-size btn btn-sm" type="button" value="M">M</button>
+                    <button class="lb-size btn btn-sm" type="button" value="L">L</button>
+                  </div>
+                  <p class="lb-thumb__name text-center mt-2 mb-0">Cropped Denim Jacket</p>
+                </li>
+                <li class="lb-thumb position-relative" data-id="blue-backpack">
+                  <button class="lb-thumb__open d-block w-100 p-0 border-0" type="button" data-lb-open="blue-backpack" aria-label="View Canvas Backpack, $85">
+                    <img class="d-block w-100" src="assets/imgs/blue-backpack-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+                  </button>
+                  <span class="lb-thumb__count position-absolute top-0 start-0 m-2 badge rounded-pill" data-lb-count hidden>0</span>
+                  <button class="lb-thumb__add position-absolute rounded-circle border-0" type="button" data-lb-add aria-expanded="false" aria-label="Add Canvas Backpack to bag">
+                    <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                  <div class="lb-sizes position-absolute start-0 end-0 d-flex flex-wrap justify-content-center gap-1 p-1 rounded-3" role="group" aria-label="Size for Canvas Backpack" hidden>
+                    <button class="lb-size btn btn-sm" type="button" value="One size">One size</button>
+                  </div>
+                  <p class="lb-thumb__name text-center mt-2 mb-0">Canvas Backpack</p>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="carousel-item" role="group" aria-roledescription="slide" aria-label="2 of 3: Bright tailoring">
+          <div class="row">
+            <div class="col-lg-5 d-flex flex-column justify-content-between gap-5 lb-col">
+              <div class="lb-text">
+                <p class="lb-eyebrow d-flex align-items-center gap-3 mb-3">The lookbook <span class="lb-eyebrow__line" aria-hidden="true"></span> 02 / 03</p>
+                <h2 class="lb-title mb-4"><span class="line d-block overflow-hidden"><span class="d-block">Bright</span></span><span class="line d-block overflow-hidden"><em class="d-block">tailoring</em></span></h2>
+                <button class="btn btn-dark lb-shop d-inline-flex align-items-center gap-2" type="button" data-lb-shop="green-trouser">Shop look
+                  <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+              <ul class="lb-thumbs list-unstyled d-flex gap-3 m-0" aria-label="Pieces in this look">
+                <li class="lb-thumb position-relative" data-id="green-trouser">
+                  <button class="lb-thumb__open d-block w-100 p-0 border-0" type="button" data-lb-open="green-trouser" aria-label="View Wide Trouser, $95">
+                    <img class="d-block w-100" src="assets/imgs/green-trouser-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+                  </button>
+                  <span class="lb-thumb__count position-absolute top-0 start-0 m-2 badge rounded-pill" data-lb-count hidden>0</span>
+                  <button class="lb-thumb__add position-absolute rounded-circle border-0" type="button" data-lb-add aria-expanded="false" aria-label="Add Wide Trouser to bag">
+                    <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                  <div class="lb-sizes position-absolute start-0 end-0 d-flex flex-wrap justify-content-center gap-1 p-1 rounded-3" role="group" aria-label="Size for Wide Trouser" hidden>
+                    <button class="lb-size btn btn-sm" type="button" value="S">S</button>
+                    <button class="lb-size btn btn-sm" type="button" value="M">M</button>
+                    <button class="lb-size btn btn-sm" type="button" value="L">L</button>
+                    <button class="lb-size btn btn-sm" type="button" value="XL">XL</button>
+                  </div>
+                  <p class="lb-thumb__name text-center mt-2 mb-0">Wide Trouser</p>
+                </li>
+                <li class="lb-thumb position-relative" data-id="fuchsia-blazer">
+                  <button class="lb-thumb__open d-block w-100 p-0 border-0" type="button" data-lb-open="fuchsia-blazer" aria-label="View Tailored Blazer, $210">
+                    <img class="d-block w-100" src="assets/imgs/fuchsia-blazer-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+                  </button>
+                  <span class="lb-thumb__count position-absolute top-0 start-0 m-2 badge rounded-pill" data-lb-count hidden>0</span>
+                  <button class="lb-thumb__add position-absolute rounded-circle border-0" type="button" data-lb-add aria-expanded="false" aria-label="Add Tailored Blazer to bag">
+                    <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                  <div class="lb-sizes position-absolute start-0 end-0 d-flex flex-wrap justify-content-center gap-1 p-1 rounded-3" role="group" aria-label="Size for Tailored Blazer" hidden>
+                    <button class="lb-size btn btn-sm" type="button" value="XS">XS</button>
+                    <button class="lb-size btn btn-sm" type="button" value="S">S</button>
+                    <button class="lb-size btn btn-sm" type="button" value="M">M</button>
+                    <button class="lb-size btn btn-sm" type="button" value="L">L</button>
+                  </div>
+                  <p class="lb-thumb__name text-center mt-2 mb-0">Tailored Blazer</p>
+                </li>
+                <li class="lb-thumb position-relative" data-id="teal-saddle">
+                  <button class="lb-thumb__open d-block w-100 p-0 border-0" type="button" data-lb-open="teal-saddle" aria-label="View Saddle Bag, $120">
+                    <img class="d-block w-100" src="assets/imgs/teal-saddle-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+                  </button>
+                  <span class="lb-thumb__count position-absolute top-0 start-0 m-2 badge rounded-pill" data-lb-count hidden>0</span>
+                  <button class="lb-thumb__add position-absolute rounded-circle border-0" type="button" data-lb-add aria-expanded="false" aria-label="Add Saddle Bag to bag">
+                    <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                  <div class="lb-sizes position-absolute start-0 end-0 d-flex flex-wrap justify-content-center gap-1 p-1 rounded-3" role="group" aria-label="Size for Saddle Bag" hidden>
+                    <button class="lb-size btn btn-sm" type="button" value="One size">One size</button>
+                  </div>
+                  <p class="lb-thumb__name text-center mt-2 mb-0">Saddle Bag</p>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="carousel-item" role="group" aria-roledescription="slide" aria-label="3 of 3: Print season">
+          <div class="row">
+            <div class="col-lg-5 d-flex flex-column justify-content-between gap-5 lb-col">
+              <div class="lb-text">
+                <p class="lb-eyebrow d-flex align-items-center gap-3 mb-3">The lookbook <span class="lb-eyebrow__line" aria-hidden="true"></span> 03 / 03</p>
+                <h2 class="lb-title mb-4"><span class="line d-block overflow-hidden"><span class="d-block">Print</span></span><span class="line d-block overflow-hidden"><em class="d-block">season</em></span></h2>
+                <button class="btn btn-dark lb-shop d-inline-flex align-items-center gap-2" type="button" data-lb-shop="lily-dress">Shop look
+                  <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+              <ul class="lb-thumbs list-unstyled d-flex gap-3 m-0" aria-label="Pieces in this look">
+                <li class="lb-thumb position-relative" data-id="lily-dress">
+                  <button class="lb-thumb__open d-block w-100 p-0 border-0" type="button" data-lb-open="lily-dress" aria-label="View Lily Shirt Dress, $165">
+                    <img class="d-block w-100" src="assets/imgs/lily-dress-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+                  </button>
+                  <span class="lb-thumb__count position-absolute top-0 start-0 m-2 badge rounded-pill" data-lb-count hidden>0</span>
+                  <button class="lb-thumb__add position-absolute rounded-circle border-0" type="button" data-lb-add aria-expanded="false" aria-label="Add Lily Shirt Dress to bag">
+                    <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                  <div class="lb-sizes position-absolute start-0 end-0 d-flex flex-wrap justify-content-center gap-1 p-1 rounded-3" role="group" aria-label="Size for Lily Shirt Dress" hidden>
+                    <button class="lb-size btn btn-sm" type="button" value="XS">XS</button>
+                    <button class="lb-size btn btn-sm" type="button" value="S">S</button>
+                    <button class="lb-size btn btn-sm" type="button" value="M">M</button>
+                    <button class="lb-size btn btn-sm" type="button" value="L">L</button>
+                  </div>
+                  <p class="lb-thumb__name text-center mt-2 mb-0">Lily Shirt Dress</p>
+                </li>
+                <li class="lb-thumb position-relative" data-id="red-tee">
+                  <button class="lb-thumb__open d-block w-100 p-0 border-0" type="button" data-lb-open="red-tee" aria-label="View Classic Tee, $35">
+                    <img class="d-block w-100" src="assets/imgs/red-tee-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+                  </button>
+                  <span class="lb-thumb__count position-absolute top-0 start-0 m-2 badge rounded-pill" data-lb-count hidden>0</span>
+                  <button class="lb-thumb__add position-absolute rounded-circle border-0" type="button" data-lb-add aria-expanded="false" aria-label="Add Classic Tee to bag">
+                    <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                  <div class="lb-sizes position-absolute start-0 end-0 d-flex flex-wrap justify-content-center gap-1 p-1 rounded-3" role="group" aria-label="Size for Classic Tee" hidden>
+                    <button class="lb-size btn btn-sm" type="button" value="XS">XS</button>
+                    <button class="lb-size btn btn-sm" type="button" value="S">S</button>
+                    <button class="lb-size btn btn-sm" type="button" value="M">M</button>
+                    <button class="lb-size btn btn-sm" type="button" value="L">L</button>
+                    <button class="lb-size btn btn-sm" type="button" value="XL">XL</button>
+                  </div>
+                  <p class="lb-thumb__name text-center mt-2 mb-0">Classic Tee</p>
+                </li>
+                <li class="lb-thumb position-relative" data-id="floral-tote">
+                  <button class="lb-thumb__open d-block w-100 p-0 border-0" type="button" data-lb-open="floral-tote" aria-label="View Hibiscus Tote, $60">
+                    <img class="d-block w-100" src="assets/imgs/floral-tote-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+                  </button>
+                  <span class="lb-thumb__count position-absolute top-0 start-0 m-2 badge rounded-pill" data-lb-count hidden>0</span>
+                  <button class="lb-thumb__add position-absolute rounded-circle border-0" type="button" data-lb-add aria-expanded="false" aria-label="Add Hibiscus Tote to bag">
+                    <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                  <div class="lb-sizes position-absolute start-0 end-0 d-flex flex-wrap justify-content-center gap-1 p-1 rounded-3" role="group" aria-label="Size for Hibiscus Tote" hidden>
+                    <button class="lb-size btn btn-sm" type="button" value="One size">One size</button>
+                  </div>
+                  <p class="lb-thumb__name text-center mt-2 mb-0">Hibiscus Tote</p>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+      <div class="lb-stage" aria-hidden="true">
+        <div class="lb-group" data-look="0">
+          <div class="lb-hero" data-piece="0">
+            <img class="lb-hero__img" src="assets/imgs/wide-jean-front.webp" alt="" width="600" height="870" draggable="false">
+          </div>
+          <div class="lb-hero" data-piece="1">
+            <img class="lb-hero__img" src="assets/imgs/cropped-denim-front.webp" alt="" width="600" height="870" draggable="false">
+          </div>
+          <div class="lb-hero" data-piece="2">
+            <img class="lb-hero__img" src="assets/imgs/blue-backpack-front.webp" alt="" width="600" height="870" draggable="false">
+          </div>
+        </div>
+        <div class="lb-group" data-look="1">
+          <div class="lb-hero" data-piece="0">
+            <img class="lb-hero__img" src="assets/imgs/green-trouser-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+          </div>
+          <div class="lb-hero" data-piece="1">
+            <img class="lb-hero__img" src="assets/imgs/fuchsia-blazer-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+          </div>
+          <div class="lb-hero" data-piece="2">
+            <img class="lb-hero__img" src="assets/imgs/teal-saddle-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+          </div>
+        </div>
+        <div class="lb-group" data-look="2">
+          <div class="lb-hero" data-piece="0">
+            <img class="lb-hero__img" src="assets/imgs/lily-dress-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+          </div>
+          <div class="lb-hero" data-piece="1">
+            <img class="lb-hero__img" src="assets/imgs/red-tee-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+          </div>
+          <div class="lb-hero" data-piece="2">
+            <img class="lb-hero__img" src="assets/imgs/floral-tote-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+          </div>
+        </div>
+      </div>
+      <div class="lb-nav d-flex gap-2">
+        <button class="arrow arrow--prev" type="button" data-bs-target="#lookbook" data-bs-slide="prev" aria-label="Previous look"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        <button class="arrow" type="button" data-bs-target="#lookbook" data-bs-slide="next" aria-label="Next look"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </div>
+    </section>
+    <!-- /LOOKBOOK -->
+
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="rail" id="rail" role="region" aria-label="Clothing rail — drag to browse">
+        <span class="rail__bar" aria-hidden="true"></span>
+        <ul class="rail__track">
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="fuchsia-blazer" data-name="Tailored Blazer" data-colour="Fuchsia" data-price="210" data-type="jacket" data-sizes="XS,S,M,L" data-img="assets/imgs/fuchsia-blazer-front.webp" data-img-back="assets/imgs/fuchsia-blazer-back.webp" style="--tone:#d02e6a">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/fuchsia-blazer-front.webp" alt="" width="600" height="870" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Tailored Blazer</span><span class="piece__price">$210</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="yellow-tee" data-name="Oversized Tee" data-colour="Sunflower" data-price="38" data-type="tee" data-sizes="XS,S,M,L,XL" data-img="assets/imgs/yellow-tee-front.webp" data-img-back="assets/imgs/yellow-tee-back.webp" style="--tone:#f2c418">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/yellow-tee-front.webp" alt="" width="600" height="870" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Oversized Tee</span><span class="piece__price">$38</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="lily-dress" data-name="Lily Shirt Dress" data-colour="Lily print" data-price="165" data-type="dress" data-sizes="XS,S,M,L" data-img="assets/imgs/lily-dress-front.webp" data-img-back="assets/imgs/lily-dress-back.webp" style="--tone:#f3d9c4">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/lily-dress-front.webp" alt="" width="600" height="870" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Lily Shirt Dress</span><span class="piece__price">$165</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="green-trouser" data-name="Wide Trouser" data-colour="Lime" data-price="95" data-type="pants" data-sizes="S,M,L,XL" data-img="assets/imgs/green-trouser-front.webp" data-img-back="assets/imgs/green-trouser-back.webp" style="--tone:#8db82a">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-clip-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/green-trouser-front.webp" alt="" width="600" height="870" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Wide Trouser</span><span class="piece__price">$95</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="teal-shirt" data-name="Linen Shirt" data-colour="Teal" data-price="70" data-type="shirt" data-sizes="XS,S,M,L,XL" data-img="assets/imgs/teal-shirt-front.webp" data-img-back="assets/imgs/teal-shirt-back.webp" style="--tone:#2bb5b0">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/teal-shirt-front.webp" alt="" width="600" height="870" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Linen Shirt</span><span class="piece__price">$70</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="wide-jean" data-name="Wide Jean" data-colour="Mid blue" data-price="90" data-type="pants" data-sizes="S,M,L,XL" data-img="assets/imgs/wide-jean-front.webp" data-img-back="assets/imgs/wide-jean-back.webp" style="--tone:#2f5d9c">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-clip-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/wide-jean-front.webp" alt="" width="600" height="870" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Wide Jean</span><span class="piece__price">$90</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="red-tee" data-name="Classic Tee" data-colour="Coral red" data-price="35" data-type="tee" data-sizes="XS,S,M,L,XL" data-img="assets/imgs/red-tee-front.webp" data-img-back="assets/imgs/red-tee-back.webp" style="--tone:#e2463d">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/red-tee-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Classic Tee</span><span class="piece__price">$35</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="cropped-denim" data-name="Cropped Denim Jacket" data-colour="Cobalt" data-price="120" data-type="jacket" data-sizes="XS,S,M,L" data-img="assets/imgs/cropped-denim-front.webp" data-img-back="assets/imgs/cropped-denim-back.webp" style="--tone:#1f4fb0">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/cropped-denim-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Cropped Denim Jacket</span><span class="piece__price">$120</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="blue-shirt" data-name="Oxford Shirt" data-colour="Sky" data-price="75" data-type="shirt" data-sizes="XS,S,M,L,XL" data-img="assets/imgs/blue-shirt-front.webp" data-img-back="assets/imgs/blue-shirt-back.webp" style="--tone:#8fb2e6">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/blue-shirt-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Oxford Shirt</span><span class="piece__price">$75</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="hibiscus-dress" data-name="Puff-sleeve Wrap Dress" data-colour="Hibiscus print" data-price="150" data-type="dress" data-sizes="XS,S,M,L" data-img="assets/imgs/hibiscus-dress-front.webp" data-img-back="assets/imgs/hibiscus-dress-back.webp" style="--tone:#f1dcc8">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/hibiscus-dress-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Puff-sleeve Wrap Dress</span><span class="piece__price">$150</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="pink-top-handle" data-name="Buckle Top-handle" data-colour="Fuchsia" data-price="140" data-type="bag" data-sizes="One size" data-img="assets/imgs/pink-top-handle-front.webp" data-img-back="assets/imgs/pink-top-handle-back.webp" style="--tone:#d6336c">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/pink-top-handle-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Buckle Top-handle</span><span class="piece__price">$140</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="teal-saddle" data-name="Saddle Bag" data-colour="Mint" data-price="120" data-type="bag" data-sizes="One size" data-img="assets/imgs/teal-saddle-front.webp" data-img-back="assets/imgs/teal-saddle-back.webp" style="--tone:#5cc7b2">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/teal-saddle-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Saddle Bag</span><span class="piece__price">$120</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="lilac-hobo" data-name="Quilted Hobo" data-colour="Lilac" data-price="110" data-type="bag" data-sizes="One size" data-img="assets/imgs/lilac-hobo-front.webp" data-img-back="assets/imgs/lilac-hobo-back.webp" style="--tone:#b9a1e0">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/lilac-hobo-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Quilted Hobo</span><span class="piece__price">$110</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="orange-tote" data-name="Everyday Tote" data-colour="Tangerine" data-price="150" data-type="bag" data-sizes="One size" data-img="assets/imgs/orange-tote-front.webp" data-img-back="assets/imgs/orange-tote-back.webp" style="--tone:#ec6a1e">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/orange-tote-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Everyday Tote</span><span class="piece__price">$150</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="floral-tote" data-name="Hibiscus Tote" data-colour="Hibiscus print" data-price="60" data-type="bag" data-sizes="One size" data-img="assets/imgs/floral-tote-front.webp" data-img-back="assets/imgs/floral-tote-back.webp" style="--tone:#f2dcc4">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/floral-tote-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Hibiscus Tote</span><span class="piece__price">$60</span></span>
+            </button>
+          </li>
+          <li class="rail__item">
+            <button class="piece" type="button" data-id="blue-backpack" data-name="Canvas Backpack" data-colour="Cobalt" data-price="85" data-type="bag" data-sizes="One size" data-img="assets/imgs/blue-backpack-front.webp" data-img-back="assets/imgs/blue-backpack-back.webp" style="--tone:#2346b8">
+              <span class="piece__swing">
+                <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                <img class="piece__garment" src="assets/imgs/blue-backpack-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              </span>
+              <span class="piece__label"><span class="piece__name">Canvas Backpack</span><span class="piece__price">$85</span></span>
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <div class="hero__foot">
+        <h1 class="hero__title" id="heroTitle">
+          <span class="line"><span>Pick it off</span></span>
+          <span class="line"><span>the rail.</span></span>
+        </h1>
+        <div class="hero__side">
+          <p>16 pieces, one rail. Drag to browse, tap a piece to try it on, then drop it in the bag.</p>
+          <div class="arrows">
+            <button class="arrow arrow--prev" type="button" data-rail="prev" aria-label="Previous pieces"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button class="arrow" type="button" data-rail="next" aria-label="Next pieces"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker__inner">
+        <span>EMCAN ✦ DROP N°01 ✦ 2027 ✦ SOLD BY THE PIECE ✦ EMCAN ✦ DROP N°01 ✦ 2027 ✦ SOLD BY THE PIECE ✦</span>
+        <span>EMCAN ✦ DROP N°01 ✦ 2027 ✦ SOLD BY THE PIECE ✦ EMCAN ✦ DROP N°01 ✦ 2027 ✦ SOLD BY THE PIECE ✦</span>
+      </div>
+    </div>
+
+
+
+
+    <!-- The look: three pieces side by side. Adding one drops it into the paper bag and leaves its hanger empty. -->
+    <section class="look" id="look" aria-labelledby="lookTitle">
+      <div class="look__head">
+        <h2 class="look__title" id="lookTitle">Denim &amp; sunshine</h2>
+        <p class="eyebrow">One look, three pieces</p>
+      </div>
+
+      <div class="look__body">
+        <div class="look__rail">
+          <span class="rail__bar" aria-hidden="true"></span>
+          <ul class="look__pieces">
+            <li class="look-piece" data-id="cropped-denim" style="--tone:#1f4fb0">
+              <div class="look-piece__hang">
+                <span class="piece__swing">
+                  <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                  <img class="piece__garment" src="assets/imgs/cropped-denim-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+                </span>
+              </div>
+              <h3 class="look-piece__name">Cropped Denim Jacket</h3>
+              <p class="look-piece__fabric">Rigid denim</p>
+              <p class="look-piece__price">$120</p>
+              <div class="sizes__row look-piece__sizes" role="group" aria-label="Size for Cropped Denim Jacket">
+                <button class="size size--sm" type="button" value="XS" aria-pressed="false">XS</button>
+                <button class="size size--sm" type="button" value="S" aria-pressed="false">S</button>
+                <button class="size size--sm" type="button" value="M" aria-pressed="false">M</button>
+                <button class="size size--sm" type="button" value="L" aria-pressed="false">L</button>
+              </div>
+              <button class="btn-add look-piece__add" type="button" data-look-add>Add</button>
+            </li>
+            <li class="look-piece" data-id="yellow-tee" style="--tone:#f2c418">
+              <div class="look-piece__hang">
+                <span class="piece__swing">
+                  <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+                  <img class="piece__garment" src="assets/imgs/yellow-tee-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+                </span>
+              </div>
+              <h3 class="look-piece__name">Oversized Tee</h3>
+              <p class="look-piece__fabric">Cotton jersey</p>
+              <p class="look-piece__price">$38</p>
+              <div class="sizes__row look-piece__sizes" role="group" aria-label="Size for Oversized Tee">
+                <button class="size size--sm" type="button" value="XS" aria-pressed="false">XS</button>
+                <button class="size size--sm" type="button" value="S" aria-pressed="false">S</button>
+                <button class="size size--sm" type="button" value="M" aria-pressed="false">M</button>
+                <button class="size size--sm" type="button" value="L" aria-pressed="false">L</button>
+                <button class="size size--sm" type="button" value="XL" aria-pressed="false">XL</button>
+              </div>
+              <button class="btn-add look-piece__add" type="button" data-look-add>Add</button>
+            </li>
+            <li class="look-piece" data-id="wide-jean" style="--tone:#2f5d9c">
+              <div class="look-piece__hang">
+                <span class="piece__swing">
+                  <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-clip-body" width="200" height="96"/></svg>
+                  <img class="piece__garment" src="assets/imgs/wide-jean-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+                </span>
+              </div>
+              <h3 class="look-piece__name">Wide Jean</h3>
+              <p class="look-piece__fabric">Rigid denim</p>
+              <p class="look-piece__price">$90</p>
+              <div class="sizes__row look-piece__sizes" role="group" aria-label="Size for Wide Jean">
+                <button class="size size--sm" type="button" value="S" aria-pressed="false">S</button>
+                <button class="size size--sm" type="button" value="M" aria-pressed="false">M</button>
+                <button class="size size--sm" type="button" value="L" aria-pressed="false">L</button>
+                <button class="size size--sm" type="button" value="XL" aria-pressed="false">XL</button>
+              </div>
+              <button class="btn-add look-piece__add" type="button" data-look-add>Add</button>
+            </li>
+          </ul>
+
+          <button class="btn-add look__all" type="button" data-look-all>
+            <span>Into the bag</span><span data-look-total>$248</span>
+          </button>
+          <p class="stage__msg" role="status" aria-live="polite" data-look-msg></p>
+        </div>
+
+        <div class="look__bagzone">
+          <div class="shopper" data-shopper aria-hidden="true">
+            <svg class="shopper__back" viewBox="0 0 200 240">
+              <path d="M66 74 V54 A34 34 0 0 1 134 54 V74" fill="none" stroke="var(--c-accent-hover)" stroke-width="7" stroke-linecap="round"/>
+              <path d="M30 70 H170 L176 236 H24 Z" fill="var(--c-accent-hover)"/>
+            </svg>
+            <div class="shopper__slot" data-shopper-slot></div>
+            <svg class="shopper__front" viewBox="0 0 200 240">
+              <path d="M22 86 H178 L184 236 H16 Z" fill="var(--c-accent)"/>
+              <path d="M22 86 H178 L179 96 H21 Z" fill="#000" fill-opacity=".1"/>
+              <path d="M78 130 Q100 152 122 130" fill="none" stroke="var(--c-on-accent)" stroke-width="5" stroke-linecap="round"/>
+              <text x="100" y="196" text-anchor="middle" fill="var(--c-on-accent)" font-family="Fraunces, Georgia, serif" font-size="22" font-weight="600" letter-spacing="1">EMCAN</text>
+            </svg>
+            <span class="shopper__count" data-shopper-count>0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- SHOP: every piece as a product card; a card opens the same detail view as the rail -->
+    <section class="shop" id="shop" aria-labelledby="shopTitle">
+      <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+        <h2 class="look__title" id="shopTitle">All pieces</h2>
+        <p class="eyebrow" data-shop-count>16 pieces</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mb-4" role="group" aria-label="Filter pieces">
+        <button class="chip" type="button" data-filter="all" aria-pressed="true">All</button>
+        <button class="chip" type="button" data-filter="tops" aria-pressed="false">Tops</button>
+        <button class="chip" type="button" data-filter="dresses" aria-pressed="false">Dresses</button>
+        <button class="chip" type="button" data-filter="trousers" aria-pressed="false">Trousers</button>
+        <button class="chip" type="button" data-filter="jackets" aria-pressed="false">Jackets</button>
+        <button class="chip" type="button" data-filter="bags" aria-pressed="false">Bags</button>
+      </div>
+      <p class="shop__none" data-shop-none hidden>No pieces match your search.</p>
+      <ul class="row row-cols-2 row-cols-md-3 row-cols-xl-5 gx-3 gx-md-4 list-unstyled mb-0 shop__grid">
+        <li class="col product-card position-relative" data-cat="jackets">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="fuchsia-blazer" aria-label="View Tailored Blazer, Fuchsia, $210">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#d02e6a">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/fuchsia-blazer-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/fuchsia-blazer-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Tailored Blazer</span><span class="fw-medium">$210</span></span>
+            <span class="product-card__meta d-block mt-1">Fuchsia · XS–L</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="fuchsia-blazer" aria-pressed="false" aria-label="Save Tailored Blazer"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="tops">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="yellow-tee" aria-label="View Oversized Tee, Sunflower, $38">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#f2c418">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/yellow-tee-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/yellow-tee-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Oversized Tee</span><span class="fw-medium">$38</span></span>
+            <span class="product-card__meta d-block mt-1">Sunflower · XS–XL</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="yellow-tee" aria-pressed="false" aria-label="Save Oversized Tee"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="dresses">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="lily-dress" aria-label="View Lily Shirt Dress, Lily print, $165">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#f3d9c4">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/lily-dress-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/lily-dress-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Lily Shirt Dress</span><span class="fw-medium">$165</span></span>
+            <span class="product-card__meta d-block mt-1">Lily print · XS–L</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="lily-dress" aria-pressed="false" aria-label="Save Lily Shirt Dress"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="trousers">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="green-trouser" aria-label="View Wide Trouser, Lime, $95">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#8db82a">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/green-trouser-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/green-trouser-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Wide Trouser</span><span class="fw-medium">$95</span></span>
+            <span class="product-card__meta d-block mt-1">Lime · S–XL</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="green-trouser" aria-pressed="false" aria-label="Save Wide Trouser"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="tops">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="teal-shirt" aria-label="View Linen Shirt, Teal, $70">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#2bb5b0">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/teal-shirt-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/teal-shirt-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Linen Shirt</span><span class="fw-medium">$70</span></span>
+            <span class="product-card__meta d-block mt-1">Teal · XS–XL</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="teal-shirt" aria-pressed="false" aria-label="Save Linen Shirt"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="trousers">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="wide-jean" aria-label="View Wide Jean, Mid blue, $90">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#2f5d9c">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/wide-jean-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/wide-jean-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Wide Jean</span><span class="fw-medium">$90</span></span>
+            <span class="product-card__meta d-block mt-1">Mid blue · S–XL</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="wide-jean" aria-pressed="false" aria-label="Save Wide Jean"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="tops">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="red-tee" aria-label="View Classic Tee, Coral red, $35">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#e2463d">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/red-tee-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/red-tee-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Classic Tee</span><span class="fw-medium">$35</span></span>
+            <span class="product-card__meta d-block mt-1">Coral red · XS–XL</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="red-tee" aria-pressed="false" aria-label="Save Classic Tee"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="jackets">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="cropped-denim" aria-label="View Cropped Denim Jacket, Cobalt, $120">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#1f4fb0">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/cropped-denim-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/cropped-denim-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Cropped Denim Jacket</span><span class="fw-medium">$120</span></span>
+            <span class="product-card__meta d-block mt-1">Cobalt · XS–L</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="cropped-denim" aria-pressed="false" aria-label="Save Cropped Denim Jacket"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="tops">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="blue-shirt" aria-label="View Oxford Shirt, Sky, $75">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#8fb2e6">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/blue-shirt-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/blue-shirt-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Oxford Shirt</span><span class="fw-medium">$75</span></span>
+            <span class="product-card__meta d-block mt-1">Sky · XS–XL</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="blue-shirt" aria-pressed="false" aria-label="Save Oxford Shirt"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="dresses">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="hibiscus-dress" aria-label="View Puff-sleeve Wrap Dress, Hibiscus print, $150">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#f1dcc8">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/hibiscus-dress-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/hibiscus-dress-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Puff-sleeve Wrap Dress</span><span class="fw-medium">$150</span></span>
+            <span class="product-card__meta d-block mt-1">Hibiscus print · XS–L</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="hibiscus-dress" aria-pressed="false" aria-label="Save Puff-sleeve Wrap Dress"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="bags">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="pink-top-handle" aria-label="View Buckle Top-handle, Fuchsia, $140">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#d6336c">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/pink-top-handle-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/pink-top-handle-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Buckle Top-handle</span><span class="fw-medium">$140</span></span>
+            <span class="product-card__meta d-block mt-1">Fuchsia · One size</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="pink-top-handle" aria-pressed="false" aria-label="Save Buckle Top-handle"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="bags">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="teal-saddle" aria-label="View Saddle Bag, Mint, $120">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#5cc7b2">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/teal-saddle-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/teal-saddle-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Saddle Bag</span><span class="fw-medium">$120</span></span>
+            <span class="product-card__meta d-block mt-1">Mint · One size</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="teal-saddle" aria-pressed="false" aria-label="Save Saddle Bag"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="bags">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="lilac-hobo" aria-label="View Quilted Hobo, Lilac, $110">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#b9a1e0">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/lilac-hobo-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/lilac-hobo-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Quilted Hobo</span><span class="fw-medium">$110</span></span>
+            <span class="product-card__meta d-block mt-1">Lilac · One size</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="lilac-hobo" aria-pressed="false" aria-label="Save Quilted Hobo"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="bags">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="orange-tote" aria-label="View Everyday Tote, Tangerine, $150">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#ec6a1e">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/orange-tote-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/orange-tote-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Everyday Tote</span><span class="fw-medium">$150</span></span>
+            <span class="product-card__meta d-block mt-1">Tangerine · One size</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="orange-tote" aria-pressed="false" aria-label="Save Everyday Tote"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="bags">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="floral-tote" aria-label="View Hibiscus Tote, Hibiscus print, $60">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#f2dcc4">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/floral-tote-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/floral-tote-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Hibiscus Tote</span><span class="fw-medium">$60</span></span>
+            <span class="product-card__meta d-block mt-1">Hibiscus print · One size</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="floral-tote" aria-pressed="false" aria-label="Save Hibiscus Tote"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+        <li class="col product-card position-relative" data-cat="bags">
+          <button class="product-card__open d-block w-100 p-0 border-0 bg-transparent text-start" type="button" data-shop-open="blue-backpack" aria-label="View Canvas Backpack, Cobalt, $85">
+            <span class="product-card__media position-relative d-block overflow-hidden" style="--tone:#2346b8">
+              <img class="product-card__img product-card__img--front" src="assets/imgs/blue-backpack-front.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <img class="product-card__img product-card__img--back" src="assets/imgs/blue-backpack-back.webp" alt="" width="600" height="870" loading="lazy" draggable="false">
+              <span class="product-card__cta position-absolute rounded-pill" aria-hidden="true">View the piece</span>
+            </span>
+            <span class="d-flex justify-content-between gap-3 mt-3 fw-semibold"><span>Canvas Backpack</span><span class="fw-medium">$85</span></span>
+            <span class="product-card__meta d-block mt-1">Cobalt · One size</span>
+          </button>
+          <button class="product-card__fav position-absolute border-0" type="button" data-fav="blue-backpack" aria-pressed="false" aria-label="Save Canvas Backpack"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </li>
+      </ul>
+    </section>
+    <!-- /SHOP -->
+  </main>
+
+  <!-- Product stage: filled from the clicked piece's data-* attributes -->
+  <dialog class="stage" id="stage" aria-labelledby="stageName">
+    <div class="stage__top">
+      <button class="link-btn" type="button" data-stage-close>
+        <svg class="arrow-icon arrow-icon--back" aria-hidden="true"><use href="#i-arrow"/></svg> Back to rail
+      </button>
+      <span class="brand">EMCAN</span>
+      <!-- closes the piece, then opens the bag drawer (a drawer can't show over this full-page dialog) -->
+      <button class="topbar__action" type="button" aria-controls="bag" aria-label="Open bag, 0 items" data-bag-open data-stage-bag>
+        <span class="bag-toggle__wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><span class="bag-toggle__count" data-bag-count hidden>0</span></span><span class="d-none d-sm-inline">Bag</span>
+      </button>
+    </div>
+
+    <div class="stage__body">
+      <div class="stage__scene">
+        <span class="rail__bar" aria-hidden="true"></span>
+        <div class="stage__figure">
+          <button class="stage__turn" type="button" aria-pressed="false" aria-label="Turn the piece around to see the back" data-stage-turn>
+            <span class="piece__swing">
+              <svg class="piece__hanger" viewBox="0 0 200 96" aria-hidden="true"><use class="hanger-hook" href="#hook" width="200" height="96"/><use class="hanger-body" href="#hanger-body" width="200" height="96"/></svg>
+              <span class="stage__flip">
+                <span class="stage__face">
+                  <svg class="piece__garment stage__garment" viewBox="0 0 200 240" aria-hidden="true"><use href="#g-shirt" width="200" height="240"/></svg>
+                  <img class="piece__garment stage__garment" src="data:," alt="" width="200" height="240" hidden>
+                </span>
+                <span class="stage__face stage__face--back">
+                  <svg class="piece__garment stage__back" viewBox="0 0 200 240" aria-hidden="true"><use href="#g-shirt-back" width="200" height="240"/></svg>
+                  <img class="piece__garment stage__back" src="data:," alt="" width="200" height="240" hidden>
+                </span>
+              </span>
+            </span>
+          </button>
+        </div>
+        <p class="stage__hint eyebrow" data-stage-hint>Click the piece to see the back</p>
+      </div>
+
+      <div class="stage__info">
+        <p class="eyebrow" data-stage-counter>01 / 10</p>
+        <h2 class="stage__name" id="stageName" data-stage-name>Linen Overshirt</h2>
+        <p class="stage__colour" data-stage-colour>Sand</p>
+        <p class="stage__price" data-stage-price>$120</p>
+
+        <fieldset class="sizes">
+          <legend class="eyebrow">Size</legend>
+          <div class="sizes__row">
+            <button class="size" type="button" value="XS" aria-pressed="false">XS</button>
+            <button class="size" type="button" value="S" aria-pressed="false">S</button>
+            <button class="size" type="button" value="M" aria-pressed="false">M</button>
+            <button class="size" type="button" value="L" aria-pressed="false">L</button>
+            <button class="size" type="button" value="XL" aria-pressed="false">XL</button>
+          </div>
+        </fieldset>
+
+        <button class="btn-add" type="button" data-stage-add>Add to bag</button>
+        <p class="stage__msg" role="status" aria-live="polite" data-stage-msg></p>
+
+        <div class="stage__nav">
+          <button class="arrow arrow--prev" type="button" data-stage="prev" aria-label="Previous piece"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <span class="eyebrow" data-stage-counter>01 / 08</span>
+          <button class="arrow" type="button" data-stage="next" aria-label="Next piece"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- FOOTER — TODO(PHP): shared include -->
+  <div id="footer">
+  <footer class="site-footer site-footer--dark">
+    <div class="site-footer__inner">
+      <div class="site-footer__top d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 gap-sm-4">
+          <a class="brand site-footer__brand" href="index.html">EMCAN</a>
+          <!-- PLACEHOLDER: brand line -->
+          <p class="site-footer__about mb-0">Colourful pieces, sold one by one.</p>
+        </div>
+        <!-- TODO(backend): social profile URLs -->
+        <ul class="site-footer__social list-unstyled d-flex gap-2 mb-0">
+          <li><a href="#" aria-label="Instagram"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".5"/></svg></a></li>
+          <li><a href="#" aria-label="TikTok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5M14 4c.4 2.6 2.2 4.3 5 4.5"/></svg></a></li>
+          <li><a href="#" aria-label="Pinterest"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m10.6 20.3 1.9-8.1M10.3 14.5c-1.5-.6-2.3-2-2-3.6.4-2.4 2.5-3.9 4.9-3.7 2.3.2 3.8 1.9 3.6 4.3-.3 2.4-1.8 4-3.6 3.7-1-.2-1.5-1-1.3-1.9"/></svg></a></li>
+          <li><a href="#" aria-label="X"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 4h4L19.5 20h-4zM19.5 4l-6.4 7M4.5 20l6.4-7"/></svg></a></li>
+        </ul>
+      </div>
+
+      <div class="row gy-0 gy-md-4 site-footer__nav" id="footNav">
+        <div class="col-12 col-md-5">
+          <h2 class="site-footer__heading">
+            <button class="site-footer__toggle collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#footShop" aria-expanded="false" aria-controls="footShop">Shop<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+          </h2>
+          <div class="collapse d-md-block" id="footShop" data-bs-parent="#footNav">
+            <ul class="site-footer__links site-footer__links--two list-unstyled mb-0">
+              <li><a href="index.html#shop">All pieces</a></li>
+              <li><a href="index.html?cat=tops#shop">Tops</a></li>
+              <li><a href="index.html?cat=dresses#shop">Dresses</a></li>
+              <li><a href="index.html?cat=trousers#shop">Trousers</a></li>
+              <li><a href="index.html?cat=jackets#shop">Jackets</a></li>
+              <li><a href="index.html?cat=bags#shop">Bags</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="col-12 col-md-3">
+          <h2 class="site-footer__heading">
+            <button class="site-footer__toggle collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#footPieces" aria-expanded="false" aria-controls="footPieces">Your pieces<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+          </h2>
+          <div class="collapse d-md-block" id="footPieces" data-bs-parent="#footNav">
+            <ul class="site-footer__links list-unstyled mb-0">
+              <li><a href="saved.html">Saved</a></li>
+              <li><button type="button" data-bs-toggle="offcanvas" data-bs-target="#bag" aria-controls="bag">Bag</button></li>
+              <li><button type="button" data-bs-toggle="offcanvas" data-bs-target="#orders" aria-controls="orders">Orders</button></li>
+            </ul>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <h2 class="site-footer__heading">
+            <button class="site-footer__toggle collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#footHelp" aria-expanded="false" aria-controls="footHelp">Help<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+          </h2>
+          <!-- TODO(backend): help and policy page URLs -->
+          <div class="collapse d-md-block" id="footHelp" data-bs-parent="#footNav">
+            <ul class="site-footer__links list-unstyled mb-0">
+              <li><a href="#">Shipping &amp; returns</a></li>
+              <li><a href="#">Contact us</a></li>
+              <li><a href="#">Terms &amp; conditions</a></li>
+              <li><a href="#">Privacy policy</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="site-footer__bottom d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+        <p class="mb-0">© <span>2026</span> EMCAN · All rights reserved</p>
+        <nav class="theme-switch" aria-label="Themes">
+          <a href="../theme-1/index.html" aria-current="page">Theme 1<span class="d-none d-sm-inline"> · Full page</span></a>
+          <a href="../theme-2/index.html">Theme 2<span class="d-none d-sm-inline"> · Side rail</span></a>
+          <a href="../theme-3/index.html">Theme 3<span class="d-none d-sm-inline"> · Fitting room</span></a>
+        </nav>
+        <p class="mb-0">Powered by <a class="site-footer__credit" href="https://emcan-group.com/en" target="_blank" rel="noopener">Emcan Solutions</a></p>
+      </div>
+    </div>
+  </footer>
+  </div>
+
+  <!-- DRAWERS: bag → checkout → confirmation, past orders, and the line templates JS fills from the bag.
+       TODO(PHP): shared include; print the customer's bag and orders server-side -->
+  <aside class="offcanvas offcanvas-end drawer" tabindex="-1" id="bag" aria-labelledby="bagTitle">
+    <section class="drawer__view" data-view="bag">
+      <div class="drawer__head"><h2 class="drawer__title" id="bagTitle">Your bag</h2><span class="drawer__chip">Demo</span><button class="drawer__round ms-auto" type="button" data-bs-dismiss="offcanvas" aria-label="Close bag"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="drawer__body">
+        <div class="drawer__empty" data-bag-empty>
+          <p class="drawer__empty-title">Your bag is empty</p>
+          <p>Pick something off the rail and it lands here.</p>
+          <a class="btn-pill" href="index.html#shop" data-drawer-shop>Shop all <svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <ul class="drawer__list" data-bag-list></ul>
+      </div>
+      <div class="drawer__foot">
+        <div class="drawer__total"><span>Subtotal · <span data-bag-items>0 items</span></span><strong data-bag-total>$0</strong></div>
+        <button class="btn-block" type="button" data-go="checkout" data-bag-checkout>Checkout <svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button class="drawer__link" type="button" data-bs-dismiss="offcanvas">Keep shopping</button>
+      </div>
+    </section>
+
+    <section class="drawer__view" data-view="checkout" hidden>
+      <div class="drawer__head"><button class="drawer__round drawer__round--plain" type="button" data-go="bag" aria-label="Back to bag"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2 class="drawer__title">Checkout</h2><span class="drawer__chip">Demo</span><button class="drawer__round ms-auto" type="button" data-bs-dismiss="offcanvas" aria-label="Close checkout"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="drawer__body">
+        <h3 class="drawer__label">How would you like it?</h3>
+        <div class="row g-2 mb-2" role="radiogroup" aria-label="Delivery method">
+          <div class="col-6">
+            <input class="btn-check" type="radio" name="method" id="methodDelivery" value="delivery" checked>
+            <label class="method" for="methodDelivery"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/></svg> Delivery</label>
+          </div>
+          <div class="col-6">
+            <input class="btn-check" type="radio" name="method" id="methodPickup" value="pickup">
+            <label class="method" for="methodPickup"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5 5.5 5h13L20 9.5zM4 9.5c0 1.4 1.1 2.5 2.7 2.5s2.6-1.1 2.6-2.5c0 1.4 1.2 2.5 2.7 2.5s2.7-1.1 2.7-2.5c0 1.4 1.1 2.5 2.6 2.5S20 10.9 20 9.5M5.5 12v8h13v-8M10 20v-4.5h4V20"/></svg> Pickup</label>
+          </div>
+        </div>
+        <!-- PLACEHOLDER: the customer's saved address / the store address come from the backend -->
+        <div class="drawer__address d-flex align-items-center justify-content-between gap-3">
+          <div>
+            <p class="drawer__address-title" data-address-title>Deliver to home</p>
+            <p class="drawer__address-line" data-address-line>Sample street, Sample city</p>
+          </div>
+          <span class="drawer__chip drawer__chip--light">Sample</span>
+        </div>
+        <h3 class="drawer__label">Order summary · <span data-bag-items>0 items</span></h3>
+        <ul class="drawer__list" data-summary-list></ul>
+      </div>
+      <div class="drawer__foot">
+        <p class="drawer__note">Demo only. No payment or shipment.</p>
+        <div class="drawer__total"><span>Total</span><strong data-bag-total>$0</strong></div>
+        <button class="btn-block" type="button" data-place-order>Place demo order <svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </section>
+
+    <section class="drawer__view" data-view="done" hidden>
+      <div class="drawer__head"><h2 class="drawer__title">Confirmation</h2><span class="drawer__chip">Demo</span><button class="drawer__round ms-auto" type="button" data-bs-dismiss="offcanvas" aria-label="Close confirmation"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="drawer__body">
+        <div class="drawer__done">
+          <span class="drawer__check"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+          <p class="drawer__done-title">Demo order placed</p>
+          <p>No payment was taken. Nothing will ship.</p>
+        </div>
+        <div class="drawer__meta d-flex justify-content-between gap-3"><strong data-done-id></strong><span data-done-meta></span></div>
+        <ul class="drawer__list" data-done-list></ul>
+      </div>
+      <div class="drawer__foot">
+        <div class="drawer__total"><span>Total · <span data-done-items></span></span><strong data-done-total></strong></div>
+        <button class="btn-block" type="button" data-show-orders>View orders <svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg></button>
+        <button class="drawer__link" type="button" data-bs-dismiss="offcanvas">Keep shopping</button>
+      </div>
+    </section>
+  </aside>
+
+  <aside class="offcanvas offcanvas-end drawer" tabindex="-1" id="orders" aria-labelledby="ordersTitle">
+    <section class="drawer__view" data-view="list">
+      <div class="drawer__head"><h2 class="drawer__title" id="ordersTitle">Your orders</h2><span class="drawer__chip">Demo</span><button class="drawer__round ms-auto" type="button" data-bs-dismiss="offcanvas" aria-label="Close orders"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="drawer__body">
+        <p class="drawer__hint">Demo orders on this device</p>
+        <div class="drawer__empty" data-orders-empty>
+          <p class="drawer__empty-title">No orders yet</p>
+          <p>Orders you place in the demo show up here.</p>
+          <a class="btn-pill" href="index.html#shop" data-drawer-shop>Shop all <svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <ul class="drawer__list" data-orders-list></ul>
+      </div>
+      <div class="drawer__foot"><button class="drawer__link" type="button" data-bs-dismiss="offcanvas">Keep shopping</button></div>
+    </section>
+
+    <section class="drawer__view" data-view="order" hidden>
+      <div class="drawer__head"><button class="drawer__round drawer__round--plain" type="button" data-go="list" aria-label="Back to orders"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2 class="drawer__title" data-order-title>Order</h2><span class="drawer__chip">Demo</span><button class="drawer__round ms-auto" type="button" data-bs-dismiss="offcanvas" aria-label="Close orders"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="drawer__body">
+        <div class="drawer__meta d-flex justify-content-between gap-3"><strong data-order-id></strong><span data-order-meta></span></div>
+        <ul class="drawer__list" data-order-list></ul>
+      </div>
+      <div class="drawer__foot">
+        <div class="drawer__total"><span>Total · <span data-order-items></span></span><strong data-order-total></strong></div>
+        <button class="drawer__link" type="button" data-bs-dismiss="offcanvas">Keep shopping</button>
+      </div>
+    </section>
+  </aside>
+
+  <template id="bagLineTpl">
+    <li class="drawer-line">
+      <img class="drawer-line__thumb" alt="" width="72" height="88">
+      <div class="drawer-line__info">
+        <p class="drawer-line__name"></p>
+        <p class="drawer-line__sub"></p>
+        <div class="drawer-line__qty">
+          <button type="button" data-act="dec" aria-label="One less"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg></button>
+          <span class="drawer-line__n"></span>
+          <button type="button" data-act="inc" aria-label="One more"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button>
+        </div>
+      </div>
+      <div class="drawer-line__end">
+        <button class="drawer-line__remove" type="button" data-act="remove"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button>
+        <p class="drawer-line__price"></p>
+      </div>
+    </li>
+  </template>
+
+  <template id="summaryLineTpl">
+    <li class="drawer-line">
+      <img class="drawer-line__thumb" alt="" width="72" height="88">
+      <div class="drawer-line__info">
+        <p class="drawer-line__name"></p>
+        <p class="drawer-line__sub"></p>
+      </div>
+      <div class="drawer-line__end">
+        <p class="drawer-line__times"></p>
+        <p class="drawer-line__price"></p>
+      </div>
+    </li>
+  </template>
+
+  <template id="orderRowTpl">
+    <li>
+      <button class="order-row" type="button">
+        <span class="order-row__thumbs"></span>
+        <span class="order-row__info"><span class="order-row__id"></span><span class="order-row__meta"></span></span>
+        <span class="order-row__total"></span>
+        <svg class="icon order-row__go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+    </li>
+  </template>
+
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Draggable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/InertiaPlugin.min.js"></script>
+  <!-- page script: this page only; shared code is in assets/js/core.js and assets/js/layout.js -->
+  <script type="module">
+    /* EMCAN, theme 1 — draggable rail, product stage (full page), the look with its paper bag */
+    import {
+        $, $$, clamp, pad, money, reduceMotion, setHidden, readProducts,
+        addSwingGroup, knock, initSwing, initBag, addToBag, removeFromBag, isInBag, onBagChange,
+        flyToBag, flyBetween, initShop, cardPhoto, bagCount, playWhenSeen, curtainOpen,
+    } from './assets/js/core.js';
+    import { initLayout } from './assets/js/layout.js';
+
+    const { products, productById } = readProducts('.rail .piece');
+    /* ---------- Rail ---------- */
+    let openStage = () => {};
+
+    function initRail() {
+        const rail = $('.rail');
+        const track = $('.rail__track', rail || document);
+        if (!rail || !track) return;
+
+        const items = $$('.rail__item', track);
+        const pieces = $$('.piece', track);
+        const prevBtn = $('[data-rail="prev"]');
+        const nextBtn = $('[data-rail="next"]');
+        let moved = false;
+
+        const step = () => (items[1] ? items[1].offsetLeft - items[0].offsetLeft : items[0].offsetWidth);
+        const minX = () => Math.min(0, rail.clientWidth - track.offsetWidth);
+        const clampX = (x) => clamp(minX(), 0, x);
+        const currentX = () => gsap.getProperty(track, 'x');
+
+        function updateArrows() {
+            const x = currentX();
+            if (prevBtn) prevBtn.disabled = x >= -1;
+            if (nextBtn) nextBtn.disabled = x <= minX() + 1;
+        }
+
+        const [drag] = Draggable.create(track, {
+            type: 'x',
+            bounds: { minX: minX(), maxX: 0 },
+            inertia: true,
+            edgeResistance: 0.85,
+            dragClickables: true,
+            allowContextMenu: true,
+            snap: (x) => clampX(Math.round(x / step()) * step()),
+            onPress() { moved = false; },
+            onDragStart() { moved = true; rail.classList.add('is-dragging'); },
+            onRelease() { rail.classList.remove('is-dragging'); },
+            onDrag: updateArrows,
+            onThrowUpdate: updateArrows,
+        });
+
+        function moveTo(x) {
+            gsap.to(track, {
+                x: clampX(x),
+                duration: reduceMotion ? 0 : 0.9,
+                ease: 'power3.inOut',
+                overwrite: true,
+                onUpdate() { drag.update(); updateArrows(); },
+            });
+        }
+
+        prevBtn?.addEventListener('click', () => moveTo(currentX() + step() * 2));
+        nextBtn?.addEventListener('click', () => moveTo(currentX() - step() * 2));
+
+        // Keyboard: keep the focused piece inside the visible rail
+        track.addEventListener('focusin', (e) => {
+            const item = e.target.closest('.rail__item');
+            if (!item) return;
+            const left = item.offsetLeft + currentX();
+            if (left < 0 || left + item.offsetWidth > rail.clientWidth) {
+                moveTo(-(item.offsetLeft - (rail.clientWidth - item.offsetWidth) / 2));
+            }
+        });
+
+        const swing = addSwingGroup(currentX, pieces.map((p) => $('.piece__swing', p)));
+
+        pieces.forEach((piece, i) => {
+            piece.addEventListener('click', () => {
+                if (moved) return; // the pointerup ended a drag, not a tap
+                openStage(i, $('.piece__garment', piece));
+            });
+            // Brushing past a piece with the mouse knocks it
+            piece.addEventListener('pointermove', (e) => {
+                if (e.pointerType !== 'mouse' || drag.isDragging) return;
+                knock(swing.items[i], clamp(-40, 40, e.movementX));
+            });
+            piece.setAttribute('aria-label', `${products[i].name}, ${products[i].colour}, ${money(products[i].price)}`);
+        });
+
+        window.addEventListener('resize', () => {
+            drag.applyBounds({ minX: minX(), maxX: 0 });
+            gsap.set(track, { x: clampX(currentX()) });
+            drag.update();
+            updateArrows();
+        });
+
+        updateArrows();
+
+        const railApi = {
+            // The garment of piece i, scrolled into view first so a piece can fly back onto it.
+            garmentFor(i) {
+                const item = items[i];
+                if (!item) return null;
+                const left = item.offsetLeft + currentX();
+                if (left < 0 || left + item.offsetWidth > rail.clientWidth) {
+                    gsap.set(track, { x: clampX(-(item.offsetLeft - (rail.clientWidth - item.offsetWidth) / 2)) });
+                    drag.update();
+                    updateArrows();
+                }
+                return $('.piece__garment', pieces[i]);
+            },
+            knock(i) { if (swing.items[i]) swing.items[i].spin += 140; },
+        };
+
+        if (!reduceMotion) {
+            // Slide the rail in from the right (once it is in view); the deceleration sets every hanger swinging.
+            const intro = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } })
+                .from($('.rail__bar', rail), { scaleX: 0, transformOrigin: '0 50%', duration: 0.9 })
+                .from(track, { x: rail.clientWidth * 0.7, duration: 1.8, onUpdate: () => drag.update(), onComplete: updateArrows }, 0.1)
+                .from('.hero__title .line > span', { yPercent: 110, duration: 1, stagger: 0.12, clearProps: 'transform' }, 0.5)
+                .from('.hero__side', { autoAlpha: 0, y: 16, duration: 0.8, clearProps: 'transform' }, 0.9);
+            playWhenSeen(rail, intro);
+        }
+        return railApi;
+    }
+
+    /* ---------- Product stage ----------
+       A full-page <dialog>: the chosen piece flies from its hanger into the stage, and back onto
+       its hanger on close. */
+    function initStage(rail) {
+        const stage = $('#stage');
+        if (!stage || !products.length) return;
+
+        const figure = $('.stage__figure', stage);
+        const drawing = $('svg.stage__garment', stage);
+        const photo = $('img.stage__garment', stage);
+        const garmentUse = $('use', drawing);
+        const backDrawing = $('svg.stage__back', stage);
+        const backPhoto = $('img.stage__back', stage);
+        const turnBtn = $('[data-stage-turn]', stage);
+        const flip = $('.stage__flip', stage);
+        const hint = $('[data-stage-hint]', stage);
+        let garment = drawing;
+        let turned = false;
+
+        gsap.set(flip, { transformPerspective: 900 });
+
+        function turn(toBack, instant = false) {
+            turned = toBack;
+            turnBtn.setAttribute('aria-pressed', String(toBack));
+            turnBtn.setAttribute('aria-label', toBack ? 'Turn the piece back to the front' : 'Turn the piece around to see the back');
+            hint.textContent = toBack ? 'Click to see the front' : 'Click the piece to see the back';
+            gsap.to(flip, {
+                rotationY: toBack ? 180 : 0,
+                duration: instant || reduceMotion ? 0 : 0.9,
+                ease: 'power3.inOut',
+                overwrite: true,
+            });
+            // Turning on the hook sets it swinging a little.
+            if (!instant && !reduceMotion) swing.items[0].twistSpin += toBack ? 90 : -90;
+        }
+        const info = $('.stage__info', stage);
+        const nameEl = $('[data-stage-name]', stage);
+        const colourEl = $('[data-stage-colour]', stage);
+        const priceEl = $('[data-stage-price]', stage);
+        const counters = $$('[data-stage-counter]', stage);
+        const sizeButtons = $$('.size', stage);
+        const sizesRow = $('.sizes__row', stage);
+        const addBtn = $('[data-stage-add]', stage);
+        const msg = $('[data-stage-msg]', stage);
+
+        const swing = addSwingGroup(() => gsap.getProperty(figure, 'x'), [$('.piece__swing', figure)]);
+        let current = 0;
+        let size = null;
+        let switchTl = null;
+
+        function render(product) {
+            figure.style.setProperty('--tone', product.tone);
+            garmentUse.setAttribute('href', `#g-${product.type}`);
+            if (product.img) photo.src = product.img;
+            setHidden(photo, !product.img);
+            setHidden(drawing, Boolean(product.img));
+            garment = product.img ? photo : drawing;
+
+            // Back face: a back photo if there is one, else the drawn back (only when the front is drawn too).
+            $('use', backDrawing).setAttribute('href', `#g-${product.type}-back`);
+            if (product.imgBack) backPhoto.src = product.imgBack;
+            setHidden(backPhoto, !product.imgBack);
+            setHidden(backDrawing, Boolean(product.imgBack));
+            const canTurn = Boolean(product.imgBack) || !product.img;
+            turnBtn.disabled = !canTurn;
+            setHidden(hint, !canTurn);
+            turn(false, true);
+            nameEl.textContent = product.name;
+            colourEl.textContent = product.colour;
+            priceEl.textContent = money(product.price);
+            counters.forEach((el) => { el.textContent = `${pad(product.index + 1)} / ${pad(products.length)}`; });
+            sizeButtons.forEach((btn) => {
+                btn.disabled = !product.sizes.includes(btn.value);
+                btn.setAttribute('aria-pressed', 'false');
+            });
+            // one-size pieces (bags) need no size picker
+            const oneSize = product.sizes.length === 1;
+            setHidden(sizesRow.closest('.sizes'), oneSize);
+            size = oneSize ? product.sizes[0] : null;
+            msg.textContent = '';
+        }
+
+        function show(index, direction = 0) {
+            current = (index + products.length) % products.length;
+            const product = products[current];
+            switchTl?.progress(1);
+
+            if (!direction || reduceMotion) {
+                render(product);
+                return;
+            }
+
+            // Slide the hanger off along the bar, swap, slide the next one in.
+            const distance = Math.min(window.innerWidth * 0.4, 320);
+            switchTl = gsap.timeline()
+                .to(figure, { x: -direction * distance, autoAlpha: 0, duration: 0.35, ease: 'power2.in' })
+                .to(info, { autoAlpha: 0, y: 8, duration: 0.25 }, 0)
+                .add(() => render(product))
+                .fromTo(figure, { x: direction * distance }, { x: 0, autoAlpha: 1, duration: 0.75, ease: 'power3.out' })
+                .to(info, { autoAlpha: 1, y: 0, duration: 0.4, clearProps: 'transform' }, '<0.15');
+        }
+
+        // Everything around the piece fades in after it and out before it.
+        const chrome = [$('.stage__top', stage), info, $('.stage__scene > .rail__bar', stage), hint].filter(Boolean);
+        let busy = false;
+        // Where a piece flies back to on close: a function id → element (a product card, a lookbook
+        // thumbnail…), or null for its hanger on the rail.
+        let returnTo = null;
+
+        openStage = (index, source, findReturn = null) => {
+            if (busy || stage.open) return;
+            returnTo = findReturn;
+            show(index);
+            swing.items[0].angle = 0;
+            swing.items[0].spin = 0;
+            stage.showModal();
+            if (reduceMotion || !source) return;
+            busy = true;
+            gsap.set(figure, { autoAlpha: 0 });
+            gsap.fromTo(stage, { '--stage-bg': 0 }, { '--stage-bg': 1, duration: 0.45, ease: 'power1.out' });
+            gsap.fromTo(chrome, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.06, delay: 0.35, ease: 'power2.out', clearProps: 'transform' });
+            flyBetween(source, garment, stage, 0.75, () => {
+                gsap.set(figure, { autoAlpha: 1 });
+                source.style.visibility = '';
+                swing.items[0].spin = 120; // lands on the hook with a swing
+                busy = false;
+            }, () => { source.style.visibility = 'hidden'; });
+        };
+
+        function closeStage() {
+            if (busy || !stage.open) return;
+            if (turned) turn(false, true);
+            const index = current;
+            // Back to where it came from, for the piece now showing (the arrows may have moved on).
+            const back = returnTo?.(products[index].id) || null;
+            if (back) back.scrollIntoView({ block: 'nearest' });
+            const target = back || rail?.garmentFor(index);
+            if (reduceMotion || !target) {
+                stage.close();
+                return;
+            }
+            busy = true;
+            target.style.visibility = 'hidden';
+            gsap.to(chrome, { autoAlpha: 0, y: 10, duration: 0.25, overwrite: true });
+            gsap.to(stage, { '--stage-bg': 0, duration: 0.45, delay: 0.25 });
+            flyBetween(garment, target, stage, 0.7, () => {
+                target.style.visibility = '';
+                stage.close();
+                gsap.set(chrome, { clearProps: 'opacity,visibility,transform' });
+                gsap.set(figure, { autoAlpha: 1 });
+                gsap.set(stage, { '--stage-bg': 1 });
+                if (!back) rail.knock(index);
+                busy = false;
+            }, () => gsap.set(figure, { autoAlpha: 0 }));
+        }
+
+        turnBtn.addEventListener('click', () => turn(!turned));
+        $('[data-stage-close]', stage)?.addEventListener('click', closeStage);
+        $('[data-stage-bag]', stage)?.addEventListener('click', () => {
+            stage.addEventListener('close', () => bootstrap.Offcanvas.getOrCreateInstance('#bag').show(), { once: true });
+            closeStage();
+        });
+        // Esc fires `cancel` on the dialog; run the fly-back instead of closing straight away
+        stage.addEventListener('cancel', (e) => { e.preventDefault(); closeStage(); });
+        $('[data-stage="prev"]', stage)?.addEventListener('click', () => show(current - 1, -1));
+        $('[data-stage="next"]', stage)?.addEventListener('click', () => show(current + 1, 1));
+        stage.addEventListener('keydown', (e) => {
+            if (e.target.closest('.sizes')) return;
+            if (e.key === 'ArrowRight') show(current + 1, 1);
+            if (e.key === 'ArrowLeft') show(current - 1, -1);
+        });
+
+        sizesRow.addEventListener('click', (e) => {
+            const btn = e.target.closest('.size');
+            if (!btn || btn.disabled) return;
+            size = btn.value;
+            sizeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+            msg.textContent = '';
+        });
+
+        addBtn.addEventListener('click', () => {
+            const product = products[current];
+            if (!size) {
+                msg.textContent = 'Pick a size first.';
+                if (!reduceMotion) gsap.fromTo(sizesRow, { x: -8 }, { x: 0, duration: 0.6, ease: 'elastic.out(1, 0.3)' });
+                return;
+            }
+            const chosen = size;
+            if (turned) turn(false);
+            if (!reduceMotion) swing.items[0].spin = -160; // the hanger jolts as the piece is lifted off
+            flyToBag(garment, stage, () => {
+                addToBag(product.id, chosen);
+                msg.textContent = `${product.name} (${chosen}) is in the bag.`;
+            });
+        });
+    }
+
+    /* ---------- The look: pieces drop into a paper bag, hangers stay behind ---------- */
+    function initLook() {
+        const look = $('#look');
+        if (!look) return;
+
+        const shopper = $('[data-shopper]', look);
+        const slot = $('[data-shopper-slot]', look);
+        const countEl = $('[data-shopper-count]', look);
+        const msg = $('[data-look-msg]', look);
+        const allBtn = $('[data-look-all]', look);
+        const totalEl = $('[data-look-total]', look);
+        const pieceEls = $$('.look-piece', look).filter((el) => productById.has(el.dataset.id));
+        const swing = addSwingGroup(() => 0, pieceEls.map((el) => $('.piece__swing', el)));
+        let bagShown = false;
+        let inFlight = 0;
+
+        const pieces = pieceEls.map((el, i) => ({
+            id: el.dataset.id,
+            product: productById.get(el.dataset.id),
+            garment: $('.piece__garment', el),
+            hang: $('.look-piece__hang', el),
+            addBtn: $('[data-look-add]', el),
+            sizeButtons: $$('.size', el),
+            sizesRow: $('.look-piece__sizes', el),
+            swing: swing.items[i],
+            size: null,
+            inBag: false,
+            pending: false,
+        }));
+
+        function showBag(show, animate = true) {
+            if (show === bagShown) return;
+            bagShown = show;
+            if (!animate || reduceMotion) {
+                gsap.set(shopper, { autoAlpha: show ? 1 : 0 });
+            } else if (show) {
+                gsap.fromTo(shopper,
+                    { autoAlpha: 0, y: 60, scale: 0.7, rotation: -6 },
+                    { autoAlpha: 1, y: 0, scale: 1, rotation: 0, duration: 0.6, ease: 'back.out(1.7)', overwrite: true });
+            } else {
+                gsap.to(shopper, { autoAlpha: 0, y: 40, scale: 0.8, duration: 0.4, ease: 'power2.in', overwrite: true });
+            }
+        }
+
+        function setButton(piece) {
+            piece.addBtn.textContent = piece.inBag ? 'In your bag' : 'Add';
+            piece.addBtn.classList.toggle('is-in', piece.inBag);
+            piece.addBtn.setAttribute('aria-label', piece.inBag
+                ? `${piece.product.name} is in your bag — remove it`
+                : `Add ${piece.product.name} to bag`);
+        }
+
+        /* Pieces only leave their hangers from this section's own buttons, so on load
+           everything hangs and the paper bag stays hidden until the first Add.
+           A piece removed from the drawer drops back onto its hanger. */
+        function sync() {
+            pieces.forEach((piece) => {
+                if (piece.pending || !piece.inBag || isInBag(piece.id)) return;
+                piece.inBag = false;
+                piece.hang.classList.remove('is-empty');
+                setButton(piece);
+                if (reduceMotion) {
+                    gsap.set(piece.garment, { autoAlpha: 1, y: 0 });
+                } else {
+                    gsap.fromTo(piece.garment, { autoAlpha: 0, y: -50 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'bounce.out' });
+                    piece.swing.twistSpin += 160;
+                }
+            });
+
+            const inBagCount = pieces.filter((p) => p.inBag).length;
+            const remaining = pieces.filter((p) => !p.inBag).reduce((sum, p) => sum + p.product.price, 0);
+            countEl.textContent = inBagCount;
+            totalEl.textContent = money(remaining);
+            allBtn.disabled = remaining === 0;
+            if (!inFlight && inBagCount === 0) showBag(false);
+        }
+
+        function squashBag() {
+            if (reduceMotion) return;
+            gsap.timeline()
+                .to(shopper, { scaleY: 0.9, scaleX: 1.06, duration: 0.12, ease: 'power2.out' })
+                .to(shopper, { scaleY: 1, scaleX: 1, duration: 0.7, ease: 'elastic.out(1, 0.4)' });
+            gsap.fromTo(countEl, { scale: 1.5 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
+        }
+
+        function fly(piece, done) {
+            const from = piece.garment.getBoundingClientRect();
+            const box = slot.getBoundingClientRect();
+            const flyer = piece.garment.cloneNode(true);
+            flyer.removeAttribute('style');
+            flyer.classList.add('look-flyer');
+            flyer.style.color = getComputedStyle(piece.garment).color;
+            const left = from.left - box.left;
+            const top = from.top - box.top;
+            Object.assign(flyer.style, { left: `${left}px`, top: `${top}px`, width: `${from.width}px`, height: `${from.height}px` });
+            slot.append(flyer);
+
+            // The hanger is left empty (its wooden body appears) and jolts as the piece is lifted off.
+            gsap.set(piece.garment, { autoAlpha: 0 });
+            piece.hang.classList.add('is-empty');
+            piece.swing.spin += 150;
+            piece.swing.twistSpin += 220;
+
+            const scale = Math.min(0.6, (box.width * 0.62) / from.width);
+            const mouthY = box.height * (86 / 240);   // top edge of the bag's front panel
+            const centreY = top + from.height / 2;
+            const aboveMouth = mouthY - from.height * scale * 0.6 - centreY;
+            const insideBag = mouthY + from.height * scale * 0.6 - centreY;
+
+            gsap.timeline({ onComplete() { flyer.remove(); squashBag(); done(); } })
+                .to(flyer, { x: box.width / 2 - (left + from.width / 2), duration: 0.75, ease: 'power1.inOut' }, 0)
+                .to(flyer, { keyframes: { y: [0, Math.min(0, aboveMouth) - 90, aboveMouth], easeEach: 'sine.inOut' }, duration: 0.75 }, 0)
+                .to(flyer, { scale, rotation: gsap.utils.random(-14, 14), duration: 0.75, ease: 'power2.inOut' }, 0)
+                .to(flyer, { y: insideBag, duration: 0.32, ease: 'power2.in' }); // falls behind the front panel
+        }
+
+        function dropIntoBag(piece) {
+            const chosen = piece.size;
+            const wasShown = bagShown;
+            piece.pending = true;
+            inFlight += 1;
+            showBag(true);
+
+            const finish = () => {
+                piece.pending = false;
+                piece.inBag = true;
+                inFlight -= 1;
+                setButton(piece);
+                addToBag(piece.id, chosen); // renderBag → sync updates the count and total
+            };
+
+            if (reduceMotion) {
+                gsap.set(piece.garment, { autoAlpha: 0 });
+                piece.hang.classList.add('is-empty');
+                finish();
+                return;
+            }
+            // Let the bag finish popping up before measuring where its mouth is.
+            gsap.delayedCall(wasShown ? 0 : 0.6, () => fly(piece, finish));
+        }
+
+        function shake(el) {
+            if (!reduceMotion) gsap.fromTo(el, { x: -8 }, { x: 0, duration: 0.6, ease: 'elastic.out(1, 0.3)' });
+        }
+
+        pieces.forEach((piece) => {
+            piece.sizesRow.addEventListener('click', (e) => {
+                const btn = e.target.closest('.size');
+                if (!btn) return;
+                piece.size = btn.value;
+                piece.sizeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+                msg.textContent = '';
+            });
+
+            piece.addBtn.addEventListener('click', () => {
+                if (piece.pending) return;
+                if (piece.inBag) {
+                    removeFromBag(piece.id);
+                    return;
+                }
+                if (!piece.size) {
+                    msg.textContent = `Pick a size for the ${piece.product.name} first.`;
+                    shake(piece.sizesRow);
+                    return;
+                }
+                dropIntoBag(piece);
+            });
+
+            piece.garment.closest('.look-piece__hang').addEventListener('pointermove', (e) => {
+                if (e.pointerType === 'mouse') knock(piece.swing, clamp(-40, 40, e.movementX));
+            });
+        });
+
+        allBtn.addEventListener('click', () => {
+            const waiting = pieces.filter((p) => !p.inBag && !p.pending);
+            const missing = waiting.filter((p) => !p.size);
+            if (missing.length) {
+                msg.textContent = `Pick a size for: ${missing.map((p) => p.product.name).join(', ')}.`;
+                missing.forEach((p) => shake(p.sizesRow));
+                return;
+            }
+            waiting.forEach((piece, i) => gsap.delayedCall(i * 0.35, () => dropIntoBag(piece)));
+        });
+
+        onBagChange(sync);
+        sync();
+    }
+
+    function initLookbook() {
+        const book = $('#lookbook');
+        if (!book || !window.bootstrap) return;
+        bootstrap.Carousel.getOrCreateInstance(book, { interval: false, ride: false, touch: true, keyboard: true });
+
+        const groups = $$('.lb-group', book.closest('.lookbook')).map((el) => {
+            const heroes = $$('.lb-hero', el);
+            return { el, heroes, slots: heroes.map(() => null), front: 0 };
+        });
+        let active = 0;
+
+        if (!reduceMotion) {
+            $$('.lb-hero__img', book.closest('.lookbook')).forEach((img, i) => gsap.to(img, {
+                y: -10, rotation: i % 2 ? 0.8 : -0.8, duration: 2.6 + (i % 3) * 0.4, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: (i % 3) * 0.3,
+            }));
+        }
+
+        // offset from the front: 0 = in front, -1 = left, +1 = right (wraps for any number of pieces)
+        const offsetOf = (i, front, n) => {
+            const half = Math.floor(n / 2);
+            return ((i - front + half + n) % n) - half;
+        };
+        function place(group, front, animate) {
+            group.front = front;
+            // depth: the front piece is big; the others stand far behind it — much smaller, a bit
+            // higher (further away), paler and slightly out of focus
+            const width = group.heroes[0].offsetWidth;
+            const spread = width * 0.62;
+            group.heroes.forEach((hero, i) => {
+                const offset = offsetOf(i, front, group.heroes.length);
+                const isFront = offset === 0;
+                const to = {
+                    x: offset * spread,
+                    y: isFront ? 0 : -width * 0.06,
+                    scale: isFront ? 1.12 : 0.5,
+                    zIndex: isFront ? 3 : 2 - Math.abs(offset),
+                    // the pieces behind fade back with opacity only: animating a blur filter is heavy
+                    autoAlpha: isFront ? 1 : 0.62,
+                };
+                hero.style.cursor = isFront ? '' : 'pointer';
+                const prev = group.slots[i];
+                const wraps = prev != null && Math.abs(offset - prev) > 1;
+                group.slots[i] = offset;
+                if (!animate || reduceMotion) {
+                    gsap.set(hero, to);
+                    return;
+                }
+                if (prev !== offset) {
+                    // carried across: it leans into the move, then rights itself
+                    const lean = Math.sign(offset - prev) * (wraps ? -1 : 1) * 6;
+                    gsap.fromTo(hero, { rotation: lean }, { rotation: 0, duration: 1.4, ease: 'elastic.out(1, 0.5)', overwrite: false });
+                }
+                if (wraps) {
+                    // fade out on one side, come back in on the other
+                    gsap.timeline()
+                        .to(hero, { autoAlpha: 0, x: `+=${-Math.sign(offset) * spread * 0.4}`, duration: 0.35, ease: 'power2.in' })
+                        .set(hero, { x: to.x + Math.sign(offset) * spread * 0.4, y: to.y, scale: to.scale, zIndex: to.zIndex, filter: to.filter })
+                        .to(hero, { autoAlpha: 1, x: to.x, duration: 0.7, ease: 'power3.out' });
+                } else {
+                    gsap.to(hero, { ...to, duration: 0.9, ease: 'power3.inOut', overwrite: 'auto' });
+                }
+            });
+        }
+
+        groups.forEach((group, n) => {
+            place(group, 0, false);
+            gsap.set(group.el, { autoAlpha: n === active ? 1 : 0 });
+            // a piece behind can be clicked to bring it to the front
+            group.heroes.forEach((hero, k) => hero.addEventListener('click', () => {
+                if (group.front !== k) place(group, k, true);
+            }));
+        });
+        window.addEventListener('resize', () => groups.forEach((g) => place(g, g.front, false)));
+
+        // entrance, as the curtain rises (it is the first thing on the page)
+        if (!reduceMotion) {
+            const first = $('.carousel-item.active', book);
+            const intro = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } })
+                .from($$('.lb-title .line > *', first), { yPercent: 110, duration: 0.9, stagger: 0.1, clearProps: 'transform' }, 0.2)
+                .from([$('.lb-eyebrow', first), $('.lb-shop', first)], { autoAlpha: 0, y: 14, duration: 0.5, stagger: 0.06, clearProps: 'transform' }, 0.35)
+                .from($$('.lb-thumb', first), { autoAlpha: 0, y: 24, duration: 0.6, stagger: 0.08, clearProps: 'transform' }, 0.5)
+                .from(groups[active].el, { autoAlpha: 0, y: 50, duration: 1.2 }, 0.3);
+            playWhenSeen(book, intro);
+        }
+
+        // the arrows swap the trio: the old look drifts off one way, the new one arrives from the other
+        function swapTo(next, direction) {
+            const from = groups[active];
+            const to = groups[next];
+            active = next;
+            if (!from || !to) return;
+            place(to, 0, false);
+            if (reduceMotion) {
+                gsap.set(from.el, { autoAlpha: 0 });
+                gsap.set(to.el, { autoAlpha: 1, x: 0 });
+                return;
+            }
+            const shift = to.el.offsetWidth * 0.45;
+            gsap.to(from.el, { x: -direction * shift, autoAlpha: 0, duration: 0.55, ease: 'power2.in', overwrite: 'auto' });
+            gsap.fromTo(to.el, { x: direction * shift, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 1.1, delay: 0.2, ease: 'power3.out', overwrite: 'auto' });
+            to.heroes.forEach((hero, k) => gsap.fromTo(hero, { rotation: -direction * 7 }, {
+                rotation: 0, duration: 1.6, delay: 0.3 + k * 0.07, ease: 'elastic.out(1, 0.5)', overwrite: false,
+            }));
+        }
+
+        book.addEventListener('slide.bs.carousel', (e) => {
+            closeSizes();
+            swapTo(e.to, e.direction === 'left' ? 1 : -1); // Bootstrap's "left" = moving on to the next look
+            if (reduceMotion) return;
+            const slide = e.relatedTarget;
+            gsap.timeline({ defaults: { ease: 'power3.out', overwrite: 'auto' } })
+                .fromTo($$('.lb-title .line > *', slide), { yPercent: 110 }, { yPercent: 0, duration: 0.85, stagger: 0.08, clearProps: 'transform' }, 0.15)
+                .fromTo([$('.lb-eyebrow', slide), $('.lb-shop', slide)], { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.06, clearProps: 'transform' }, 0.25)
+                .fromTo($$('.lb-thumb', slide), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.08, clearProps: 'transform' }, 0.35);
+        });
+
+        // hovering (or focusing) a thumbnail turns its piece to the front of the stage
+        $$('.carousel-item', book).forEach((slide, n) => {
+            $$('.lb-thumb', slide).forEach((thumb, k) => {
+                const bringForward = () => { if (n === active && groups[n].front !== k) place(groups[n], k, true); };
+                thumb.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') bringForward(); });
+                thumb.addEventListener('focusin', bringForward);
+            });
+        });
+
+        /* Thumbnails: the photo opens the piece (it flies back to the thumbnail); "+" asks for a size,
+           then throws the piece into the bag. The badge counts how many of it are in the bag. */
+        const thumbPhoto = (id) => $(`.carousel-item.active [data-lb-open="${id}"] img`, book);
+        const open = (id) => openStage(productById.get(id).index, thumbPhoto(id), (shownId) => thumbPhoto(shownId));
+        $$('[data-lb-open]', book).forEach((btn) => btn.addEventListener('click', () => open(btn.dataset.lbOpen)));
+        $$('[data-lb-shop]', book).forEach((btn) => btn.addEventListener('click', () => open(btn.dataset.lbShop)));
+
+        let openSizes = null;
+        function closeSizes() {
+            if (!openSizes) return;
+            setHidden(openSizes.panel, true);
+            openSizes.toggle.setAttribute('aria-expanded', 'false');
+            openSizes = null;
+        }
+        $$('.lb-thumb', book).forEach((thumb) => {
+            const id = thumb.dataset.id;
+            const toggle = $('[data-lb-add]', thumb);
+            const panel = $('.lb-sizes', thumb);
+            $$('.lb-size', panel).forEach((btn) => { btn.disabled = !productById.get(id).sizes.includes(btn.value); });
+            const sizes = productById.get(id).sizes;
+            toggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (sizes.length === 1) {
+                    // one size (bags): straight into the bag, no picker
+                    closeSizes();
+                    flyToBag($('[data-lb-open] img', thumb), document.body, () => addToBag(id, sizes[0]), $('.topbar'));
+                    return;
+                }
+                const wasOpen = openSizes?.panel === panel;
+                closeSizes();
+                if (wasOpen) return;
+                openSizes = { panel, toggle };
+                setHidden(panel, false);
+                toggle.setAttribute('aria-expanded', 'true');
+                if (!reduceMotion) gsap.fromTo($$('.lb-size', panel), { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.3, stagger: 0.03 });
+                $('.lb-size:not(:disabled)', panel)?.focus();
+            });
+            panel.addEventListener('click', (e) => {
+                const size = e.target.closest('.lb-size')?.value;
+                if (!size) return;
+                e.stopPropagation();
+                closeSizes();
+                toggle.focus();
+                flyToBag($('[data-lb-open] img', thumb), document.body, () => addToBag(id, size), $('.topbar'));
+            });
+        });
+        document.addEventListener('click', (e) => { if (!e.target.closest('.lb-sizes')) closeSizes(); });
+        book.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || !openSizes) return;
+            const { toggle } = openSizes;
+            closeSizes();
+            toggle.focus();
+        });
+
+        function syncCounts() {
+            $$('.lb-thumb', book).forEach((thumb) => {
+                const n = bagCount(thumb.dataset.id);
+                const badge = $('[data-lb-count]', thumb);
+                badge.textContent = n;
+                setHidden(badge, n === 0);
+            });
+        }
+        onBagChange(syncCounts);
+        syncCounts();
+    }
+    initLayout();
+    initSwing();
+    initBag(productById);
+    initStage(initRail());
+    initShop((id, photo) => openStage(productById.get(id).index, photo, (shownId) => {
+        // fly back onto the card of the piece showing, unless a filter has hidden it
+        const card = cardPhoto(shownId);
+        return card && !card.closest('.product-card').hidden ? card : null;
+    }));
+    initLookbook();
+    initLook();
+
+    // Another page (Saved) can link straight to a piece: index.html?piece=<id>
+    const linked = productById.get(new URLSearchParams(location.search).get('piece'));
+    if (linked) curtainOpen.then(() => openStage(linked.index, null));
+  </script>
+</body>
+</html>
