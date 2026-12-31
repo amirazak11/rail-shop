@@ -505,7 +505,7 @@ button { font: inherit; color: inherit; }
 .look__body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(240px, 22vw, 320px);
-  align-items: start;
+  align-items: end;
   gap: clamp(24px, 3vw, 48px);
 }
 
@@ -576,47 +576,9 @@ button { font: inherit; color: inherit; }
 .look-piece__add.is-in { background: var(--c-ink); color: var(--c-paper); }
 .look-piece__add.is-in:hover { background: var(--c-muted); border-color: var(--c-muted); }
 
-/* the whole look: a panel beside the cards with the bag the pieces drop into */
-.look__bagzone {
-  position: sticky;
-  top: 24px;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 40px;   /* lines up with the cards' panels (the rail's --bar-y 22px + 18px) */
-  padding: 22px;
-  border: 1px solid color-mix(in oklab, var(--c-ink) 8%, transparent);
-  border-radius: 24px;
-  background: color-mix(in oklab, var(--c-surface) 72%, transparent);
-}
-.look__summary-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.look__summary-count { font-family: var(--f-display); font-size: 20px; }
-.look__drop {
-  position: relative;
-  display: grid;
-  place-items: center;
-  padding: 18px 22px 22px;
-  border: 1px dashed color-mix(in oklab, var(--c-ink) 18%, transparent);
-  border-radius: 18px;
-}
-.look__drop-hint {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  font-family: var(--f-mono);
-  font-size: 12px;
-  line-height: 1.6;
-  text-align: center;
-  color: var(--c-muted);
-}
-.look.has-bag .look__drop-hint { visibility: hidden; }
-.look__drop .shopper { width: min(100%, 190px); }
-.look__all { display: flex; justify-content: space-between; margin-top: 0; border-radius: 999px; }
-.look__bagzone .stage__msg { min-height: 0; margin: 0; }
-.look__bagzone .stage__msg:empty { display: none; }
+.look__all { display: flex; justify-content: space-between; margin-top: 28px; border-radius: 999px; }
+
+.look__bagzone { position: relative; z-index: 5; }
 
 .shopper {
   position: relative;
@@ -1383,25 +1345,9 @@ img.piece__garment { aspect-ratio: 600 / 870; object-fit: contain; pointer-event
   .stage__body { grid-template-columns: 1fr; gap: 8px; --sw: clamp(200px, 60vw, 320px); }
   .stage__info { max-width: none; }
   .look__body { grid-template-columns: 1fr; gap: 24px; }
-  /* the whole look under the cards, in one row: the bag on one side, the count and the button on the other */
-  .look__bagzone {
-    position: static;
-    display: grid;
-    grid-template-columns: clamp(104px, 28vw, 150px) minmax(0, 1fr);
-    grid-template-areas: "drop head" "drop all" "drop msg";
-    align-items: center;
-    gap: 10px 18px;
-    margin-top: 0;
-    padding: 16px;
-  }
-  .look__summary-head { grid-area: head; }
-  .look__drop { grid-area: drop; align-self: stretch; min-height: 120px; padding: 10px; }
-  .look__drop-hint { padding: 8px; font-size: 10px; }
-  .look__all { grid-area: all; }
-  .look__bagzone .stage__msg { grid-area: msg; }
-  .look__summary-head { flex-direction: column; align-items: flex-start; gap: 2px; }
-  .look__summary-count { font-size: 17px; }
-  .look__all { padding: 14px 18px; font-size: 12px; gap: 10px; white-space: nowrap; }
+  /* the bag waits in the section's top corner, so no empty block is reserved above the rail */
+  .look__head { padding-inline-end: clamp(110px, 30vw, 150px); }
+  .look__bagzone { position: absolute; top: 28px; inset-inline-end: var(--gutter); width: clamp(96px, 26vw, 130px); }
 
 }
 
