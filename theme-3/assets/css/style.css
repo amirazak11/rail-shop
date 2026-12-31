@@ -963,7 +963,7 @@ button { font: inherit; color: inherit; }
     padding: 8px 14px;
     border-radius: 16px;
     font-family: var(--f-display);
-    font-size: 26px;
+    font-size: 20px;
     font-weight: 400;
     line-height: 1.15;
     color: var(--c-ink);
@@ -972,7 +972,7 @@ button { font: inherit; color: inherit; }
   }
   .topbar__links .nav-link:hover { padding-inline-start: 20px; background: color-mix(in oklab, var(--c-surface) 65%, transparent); }
   .topbar__links .nav-link.active { font-style: italic; color: var(--c-accent); background: color-mix(in oklab, var(--c-accent) 10%, transparent); }
-  .topbar__num { font-family: var(--f-mono); font-size: 12px; font-style: normal; color: var(--c-muted); transform: translateY(-.9em); }
+  .topbar__num { font-family: var(--f-mono); font-size: 10px; font-style: normal; color: var(--c-muted); transform: translateY(-.7em); }
   .topbar__links .nav-link.active .topbar__num { color: var(--c-accent); }
   .topbar__menu-foot { display: flex; flex-direction: column; gap: 18px; margin-top: auto; padding: 24px 6px 0; }
   .topbar__menu-foot .btn-block .icon { width: 20px; height: 20px; }
@@ -1298,7 +1298,10 @@ button { font: inherit; color: inherit; }
 /* touch screens: every control at least ~40px to tap (pointer: coarse = finger, not mouse) */
 @media (pointer: coarse) {
   .lb-thumb__add,
-  .looks__add { width: 36px; height: 36px; }
+  .looks__add { width: 26px; height: 26px; }
+  /* a small button, a finger-sized target: the hit area reaches past the circle */
+  .lb-thumb__add::after,
+  .looks__add::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
   .shoe__turn { width: 40px; height: 40px; }
   .chip { min-height: 40px; }
   .size--sm { min-width: 40px; height: 40px; }

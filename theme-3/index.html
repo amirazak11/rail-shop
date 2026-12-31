@@ -1408,7 +1408,6 @@
         const groups = [$$('[data-fit-text]', fit), $$('[data-fit-title]', fit), $$('[data-fit-total]', fit), $$('[data-fit-shoe]', fit)];
         const listItems = $$('.fit__look', fit);
         const counter = $('[data-fit-counter]', fit);
-        const [prevBtn, nextBtn] = $$('[data-fit-step]', fit);
         const n = models.length;
         let current = 0;
 
@@ -1439,21 +1438,33 @@
             });
         });
 
-        function show(index, animate = true) {
-            const next = Math.min(Math.max(index, 0), n - 1);
+        // the looks go round: before the first comes the last, after the last the first
+        const wrap = (i) => (i + n) % n;
+        const ring = (i, at) => wrap(i - at + 1) - 1;   // -1 behind on the left, 0 in front, 1 on the right
+
+        function show(index, animate = true, step = 0) {
+            const next = wrap(index);
             if (next === current && animate) return;
-            const dir = next > current ? 1 : -1;
+            const dir = step || (next > current ? 1 : -1);
             const prev = current;
             current = next;
             const motion = animate && !reduceMotion;
 
             // models: the current look in front, the others behind, smaller, softer and turned away
             models.forEach((model, i) => {
-                const offset = Math.max(-1, Math.min(1, i - current));
-                const vars = i === current
+                const offset = ring(i, current);
+                const vars = offset === 0
                     ? { xPercent: -50, scale: 1, rotationY: 0, autoAlpha: 1, zIndex: 3 }
-                    : { xPercent: -50 + offset * 62, scale: 0.58, rotationY: -offset * 30, autoAlpha: Math.abs(i - current) > 1 ? 0 : 0.5, zIndex: 1 }; // opacity only: a blur filter on these large photos is heavy to animate
-                model.setAttribute('aria-current', String(i === current));
+                    : { xPercent: -50 + offset * 62, scale: 0.58, rotationY: -offset * 30, autoAlpha: Math.abs(offset) > 1 ? 0 : 0.5, zIndex: 1 }; // opacity only: a blur filter on these large photos is heavy to animate
+                model.setAttribute('aria-current', String(offset === 0));
+                // a model going round from one side to the other fades out and back in rather than crossing the front
+                if (motion && Math.abs(offset - ring(i, prev)) > 1) {
+                    gsap.timeline({ overwrite: 'auto' })
+                        .to(model, { autoAlpha: 0, duration: 0.3, ease: 'power1.in' })
+                        .set(model, { ...vars, autoAlpha: 0 })
+                        .to(model, { autoAlpha: vars.autoAlpha, duration: 0.45, ease: 'power1.out' });
+                    return;
+                }
                 gsap.to(model, { ...vars, duration: motion ? 0.75 : 0, ease: 'power3.inOut', overwrite: 'auto' });
             });
 
@@ -1472,8 +1483,6 @@
             if (motion) gsap.from([...groups[0][current].children, groups[1][current]], { y: 22, autoAlpha: 0, duration: 0.5, stagger: 0.06, ease: 'power2.out', clearProps: 'transform,opacity,visibility' });
             listItems.forEach((btn, i) => (i === current ? btn.setAttribute('aria-current', 'true') : btn.removeAttribute('aria-current')));
             counter.textContent = pad(current + 1);
-            prevBtn.disabled = current === 0;
-            nextBtn.disabled = current === n - 1;
         }
 
         // From lg the hero is n screens tall and pins; the scroll position picks the look.
@@ -1486,19 +1495,19 @@
         window.addEventListener('scroll', fromScroll, { passive: true });
 
         // the list, the models, the arrows: on large screens scroll to that look's step, so scroll and look stay in step
-        function go(index, then) {
-            const target = Math.min(Math.max(index, 0), n - 1);
+        function go(index, then, step = 0) {
+            const target = wrap(index);
             if (lg.matches) {
                 const top = fit.getBoundingClientRect().top + window.scrollY + ((target + 0.5) / n) * span();
                 window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
                 if (then) setTimeout(then, reduceMotion ? 0 : 750);
                 return;
             }
-            show(target);
+            show(target, true, step);
             then?.();
         }
         $$('[data-fit-go]', fit).forEach((btn) => btn.addEventListener('click', () => go(Number(btn.dataset.fitGo))));
-        $$('[data-fit-step]', fit).forEach((btn) => btn.addEventListener('click', () => go(current + Number(btn.dataset.fitStep))));
+        $$('[data-fit-step]', fit).forEach((btn) => btn.addEventListener('click', () => go(current + Number(btn.dataset.fitStep), null, Number(btn.dataset.fitStep))));
 
         // on touch screens a sideways swipe over the models changes the look
         const modelArea = $('.fit__models', fit);
@@ -1510,7 +1519,7 @@
             swipeX = null;
             if (Math.abs(dx) < 40) return;
             const forward = (dx < 0) !== (document.dir === 'rtl');   // swiping towards the start brings the next look
-            go(current + (forward ? 1 : -1));
+            go(current + (forward ? 1 : -1), null, forward ? 1 : -1);
         });
         modelArea.addEventListener('pointercancel', () => { swipeX = null; });
 
