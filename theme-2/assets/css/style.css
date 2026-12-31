@@ -1192,6 +1192,19 @@ button { font: inherit; color: inherit; }
 
 .site-footer--light { --foot-bg: var(--c-card); --foot-ink: var(--c-ink); --foot-muted: var(--c-muted); --foot-line: var(--c-line); --foot-hover: color-mix(in oklab, var(--c-ink) 7%, transparent); }
 
+/* From lg the rail, its caption and the ticker under them fill exactly one screen below the navbar:
+   the pieces size themselves to the screen's height as well as its width (65px navbar, 44px ticker,
+   ~290px for the bar, the swing room and the caption with its button). */
+@media (min-width: 992px) {
+  .srail-page {
+    --w: clamp(110px, min(14vw, calc((100svh - 65px - 44px - 290px) / var(--hang))), 210px);
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - 65px - 44px);
+  }
+  .srail__caption { flex: 1; align-content: center; }
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 860px) {
 

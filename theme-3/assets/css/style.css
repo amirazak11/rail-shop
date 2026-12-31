@@ -647,8 +647,9 @@ button { font: inherit; color: inherit; }
 .fit__rail { display: flex; flex-direction: column; min-height: 0; }
 .fit__counter { align-self: flex-end; margin: 0; }
 .fit__hang {
-  --w: clamp(130px, 11vw, 176px);
+  --w: clamp(100px, min(11vw, 20svh), 176px);   /* short screens get shorter pieces, so the hint and shoes stay clear */
   position: relative;
+  flex: none;   /* never squeezed below the pieces' length, or they would hang over the hint */
   height: calc(var(--bar-y) + var(--w) * var(--hang) + 20px);
   margin-top: 8px;
   overflow-x: clip;   /* the rack slides in from the side; it must not widen the page (phones zoom out to fit it) */
@@ -671,10 +672,10 @@ button { font: inherit; color: inherit; }
 /* the look's shoes on their stand, the bag beside them */
 /* centred; the bag only takes its place beside the shoes once something is in it */
 .fit__foot { display: flex; align-items: flex-end; justify-content: center; gap: clamp(16px, 2.5vw, 36px); margin-top: auto; padding-top: 12px; }
-.fit__bag { display: none; flex: none; width: clamp(150px, 11.5vw, 190px); }
+.fit__bag { display: none; flex: none; width: clamp(120px, min(11.5vw, 22svh), 190px); }
 .fit__foot.has-bag .fit__bag { display: block; }
 
-.shoe { flex: 1; min-width: 0; max-width: 220px; }
+.shoe { flex: 1; min-width: 0; max-width: min(220px, 24svh); }   /* short screens: smaller shoes, so the stand stays inside the pinned hero */
 .shoe__views {
   position: relative;
   aspect-ratio: 1;

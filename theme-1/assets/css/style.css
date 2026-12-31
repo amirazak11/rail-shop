@@ -1334,9 +1334,35 @@ img.piece__garment { aspect-ratio: 600 / 870; object-fit: contain; pointer-event
     scrollbar-width: none;
   }
   .look__pieces::-webkit-scrollbar { display: none; }
-  .look-piece { flex: 0 0 68vw; scroll-snap-align: start; }
-  .look-piece__hang { margin-inline: 0 auto; }
-  .look .sizes__row { gap: 8px; }
+  /* each piece is a card tinted with its own colour; the garment hangs from the bar in front of it */
+  .look-piece {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 70vw;
+    padding: 0 16px 16px;
+    scroll-snap-align: start;
+  }
+  .look-piece::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--bar-y) + 26px) 0 0;
+    z-index: -1;
+    border-radius: 22px;
+    background:
+      radial-gradient(80% 50% at 50% 30%, color-mix(in oklab, var(--tone) 10%, var(--c-surface)), transparent),
+      color-mix(in oklab, var(--tone) 16%, var(--c-surface));
+    box-shadow: 0 18px 40px -28px color-mix(in oklab, var(--tone) 60%, #000);
+  }
+  .look-piece__hang { margin-bottom: 12px; }
+  .look-piece__name { font-size: 16px; }
+  .look-piece__price { margin-bottom: 14px; }
+  .look .sizes__row { gap: 6px; }
+  .look .size--sm { flex: 1; min-width: 0; }
+  .look .size--sm:not([aria-pressed="true"]) { background: color-mix(in oklab, var(--c-surface) 70%, transparent); }
+  .look-piece__add { margin-top: auto; }
+  .look-piece__sizes { margin-bottom: 14px; }
   .look__all { margin-top: 24px; }
 }
 
