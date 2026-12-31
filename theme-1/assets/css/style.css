@@ -1309,7 +1309,9 @@ img.piece__garment { aspect-ratio: 600 / 870; object-fit: contain; pointer-event
   .stage__body { grid-template-columns: 1fr; gap: 8px; --sw: clamp(200px, 60vw, 320px); }
   .stage__info { max-width: none; }
   .look__body { grid-template-columns: 1fr; gap: 24px; }
-  .look__bagzone { width: clamp(150px, 40vw, 220px); justify-self: end; order: -1; }
+  /* the bag waits in the section's top corner, so no empty block is reserved above the rail */
+  .look__head { padding-inline-end: clamp(110px, 30vw, 150px); }
+  .look__bagzone { position: absolute; top: 28px; inset-inline-end: var(--gutter); width: clamp(96px, 26vw, 130px); }
 
 }
 
@@ -1318,6 +1320,10 @@ img.piece__garment { aspect-ratio: 600 / 870; object-fit: contain; pointer-event
   .hero__foot { padding-bottom: 28px; }
   .look__rail { --lw: 26vw; }
   .look-piece__name { font-size: 14px; }
+  .look { padding-top: 56px; }
+  .look .sizes__row { gap: 6px; }
+  .look .size--sm { min-width: 34px; height: 34px; padding: 0 6px; font-size: 12px; }
+  .look-piece__add { padding: 10px 8px; font-size: 13px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1331,7 +1337,7 @@ img.piece__garment { aspect-ratio: 600 / 870; object-fit: contain; pointer-event
   .looks__add { width: 36px; height: 36px; }
   .shoe__turn { width: 40px; height: 40px; }
   .chip { min-height: 40px; }
-  .size--sm { min-width: 40px; height: 40px; }
+  .size--sm { min-width: 36px; height: 38px; }
   .product-card__fav,
   .product-card > .product-card__fav { width: 40px; height: 40px; }
   .site-footer__social a { width: 40px; height: 40px; }

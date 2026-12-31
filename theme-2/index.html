@@ -1243,7 +1243,7 @@
 
         // Touch has no hover: the first tap turns a piece round and names it (like hovering), a second tap opens it.
         let pointer = 'mouse';
-        if (window.matchMedia('(hover: none)').matches) capHint.textContent = 'Tap a piece to turn it round · tap again to open it';
+        if (window.matchMedia('(hover: none), (pointer: coarse)').matches) capHint.textContent = 'Tap a piece to turn it round · tap again to open it';
         pieces.forEach((piece, i) => {
             piece.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') setFocus(i); });
             piece.addEventListener('pointerdown', (e) => { pointer = e.pointerType; });

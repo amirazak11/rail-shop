@@ -564,7 +564,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* left: the looks as a list (the current one marked with a dot), the note and the squares */
-.fit__side { display: flex; flex-direction: column; justify-content: center; }
+.fit__side { position: relative; z-index: 3; display: flex; flex-direction: column; justify-content: center; }   /* its size menus open over the rail */
 .fit__eyebrow { margin: 0; font: inherit; font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); }
 .fit__list { margin: 14px 0 26px; padding: 0; }
 .fit__look {

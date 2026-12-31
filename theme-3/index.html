@@ -1414,7 +1414,7 @@
 
         const light = (id) => $$('.looks__thumb', fit).forEach((t) => t.classList.toggle('is-lit', t.dataset.id === id));
         // touch has no hover: a tap turns a piece round
-        if (window.matchMedia('(hover: none)').matches) $('.fit__hint', fit).textContent = 'Tap a piece to turn it round';
+        if (window.matchMedia('(hover: none), (pointer: coarse)').matches) $('.fit__hint', fit).textContent = 'Tap a piece to turn it round';
 
         // every rack swings as a group as it slides along the bar; a piece turns to face you on hover, focus or tap
         const items = new Map();
